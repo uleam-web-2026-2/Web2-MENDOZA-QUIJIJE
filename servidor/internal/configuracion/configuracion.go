@@ -2,12 +2,16 @@ package configuracion
 
 import (
 	"errors"
-	"github.com/joho/godotenv"
 	"os"
+	"strings"
+
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
 	Puerto, Base, Secreto string
+	Origenes              []string
+	CabeceraIP            string
 	Demo                  bool
 }
 
@@ -15,9 +19,32 @@ func Leer() (Config, error) {
 	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
 		return Config{}, err
 	}
-	c := Config{Puerto: os.Getenv("PORT"), Base: os.Getenv("DATABASE_URL"), Secreto: os.Getenv("JWT_SECRET"), Demo: os.Getenv("DEMO_SEED") == "true"}
-	if c.Puerto == "" {
-		c.Puerto = "8080"
+	puerto := os.Getenv("PUERTO")
+	if puerto == "" {
+		puerto = os.Getenv("PORT")
+	}
+	if puerto == "" {
+		puerto = "8080"
+	}
+
+	var origenesLista []string
+	origenes := os.Getenv("ORIGENES_PERMITIDOS")
+	if origenes == "" {
+		origenes = "http://localhost:5173"
+	}
+	for _, o := range strings.Split(origenes, ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			origenesLista = append(origenesLista, o)
+		}
+	}
+
+	c := Config{
+		Puerto:     puerto,
+		Base:       os.Getenv("DATABASE_URL"),
+		Secreto:    os.Getenv("JWT_SECRET"),
+		Origenes:   origenesLista,
+		CabeceraIP: os.Getenv("CABECERA_IP"),
+		Demo:       os.Getenv("DEMO_SEED") == "true",
 	}
 	if c.Base == "" {
 		return c, errors.New("falta DATABASE_URL")
