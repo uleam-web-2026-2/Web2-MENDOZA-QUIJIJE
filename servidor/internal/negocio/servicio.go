@@ -108,7 +108,16 @@ func (s *Servicio) CrearInscripcion(ctx context.Context, id uint, a Actor) (mode
 		nueva = modelo.Inscripcion{EventoID: id, JugadorID: a.ID, Estado: "reservada", Creado: s.reloj()}
 		return tx.CrearInscripcion(&nueva)
 	})
-	return nueva, err
+	if err != nil {
+		return nueva, err
+	}
+	// Reto: lo nuevo, al negocio. Después del COMMIT, como en CambiarEstado.
+	// El servicio solo dice «hay una inscripción nueva»; a qué rol le llega
+	// lo decide el Avisador, no el servicio.
+	if s.avisos != nil {
+		s.avisos.AvisarAlNegocio(Aviso{Tipo: "inscripcion_nueva", ID: nueva.ID, Estado: nueva.Estado, EventoID: nueva.EventoID})
+	}
+	return nueva, nil
 }
 func (s *Servicio) VerInscripcion(ctx context.Context, id uint, a Actor) (modelo.Inscripcion, error) {
 	q := s.Almacen.ConContexto(ctx)
@@ -201,5 +210,15 @@ func (s *Servicio) CambiarEstado(ctx context.Context, id uint, c CambioEstado, a
 		i.Estado = c.Estado
 		return tx.GuardarEstado(i)
 	})
-	return i, err
+	if err != nil {
+		return i, err
+	}
+	// Después de guardar: Transaccion ya hizo COMMIT, así que no se avisa de
+	// algo que no quedó en la base (si la regla o GuardarEstado fallan, err
+	// no es nil y se sale arriba). Se le avisa al dueño de la inscripción,
+	// el jugador que la creó con su token (JugadorID), y a nadie más.
+	if s.avisos != nil {
+		s.avisos.Enviar(i.JugadorID, Aviso{Tipo: "estado_cambiado", ID: i.ID, Estado: i.Estado})
+	}
+	return i, nil
 }

@@ -6,8 +6,11 @@ import (
 	"eventosports/internal/eventosports"
 	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
+	"flag"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/go-chi/httprate"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -17,11 +20,24 @@ import (
 )
 
 func main() {
+	migrar := flag.Bool("migrar", false, "con el dueño de las tablas: migra, siembra y da permisos al usuario de la API; después termina")
+	flag.Parse()
 	c, err := configuracion.Leer()
 	if err != nil {
 		log.Fatal(err)
 	}
-	db, err := gorm.Open(postgres.Open(c.Base), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	cfg := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}
+	if *migrar {
+		if err := migrarConDueno(c, cfg); err != nil {
+			log.Fatal("migración: ", err)
+		}
+		log.Println("migración lista: tablas, ejemplos y permisos del usuario de la API")
+		return
+	}
+	// La API se conecta con su propio usuario (DATABASE_URL), que no es
+	// superusuario ni dueño de las tablas. Por eso ya no corre AutoMigrate:
+	// las tablas las crea y las cambia el dueño con go run . -migrar.
+	db, err := gorm.Open(postgres.Open(c.Base), cfg)
 	if err != nil {
 		log.Fatal("no se pudo conectar a PostgreSQL; revise DATABASE_URL y el servicio")
 	}
@@ -30,28 +46,33 @@ func main() {
 		log.Fatal(err)
 	}
 	defer sqlDB.Close()
-	if err := datos.Migrar(db); err != nil {
-		log.Fatal("no se pudieron crear las tablas: ", err)
-	}
-	if c.Demo {
-		if err := datos.SembrarDemo(db); err != nil {
-			log.Fatal("no se pudieron preparar los ejemplos: ", err)
-		}
-	}
 	r := chi.NewRouter()
+	// CORS arriba de todo: responde las peticiones previas (OPTIONS), que
+	// no tienen manejador ni token. Mínimo privilegio: se nombran los front
+	// (ORIGENES_PERMITIDOS), no "*", y solo los métodos que usa la API (no hay PUT ni DELETE).
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   c.Origenes,
-		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-		ExposedHeaders:   []string{"Link"},
-		AllowCredentials: true,
-		MaxAge:           300,
+		AllowedOrigins: c.Origenes,
+		AllowedMethods: []string{"GET", "POST", "PATCH"},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
+		MaxAge:         300, // segundos que el navegador recuerda la respuesta
 	}))
+	// Detrás del proxy de Render, la IP del cliente llega en la cabecera
+	// CABECERA_IP; sin la variable se usa la de la conexión.
 	r.Use(ipDelCliente(c.CabeceraIP))
-
+	r.Use(middleware.ClientIPFromRemoteAddr) // anota la IP del cliente
+	// Registro de cada petición en la terminal (debajo de CORS: las previas no se anotan).
+	r.Use(middleware.Logger)
 	tokens := sesion.NuevosTokens(c.Secreto)
 	servicio := &negocio.Servicio{Almacen: &datos.AlmacenGORM{DB: db}}
-	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}}).Rutas(r, tokens)
+	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción.
+	// GET /ws queda en Rutas, fuera del guardia (el token va en la dirección).
+	// Reto: el rol que administra se decide aquí, no en el servicio; las
+	// inscripciones nuevas les llegan a los organizadores conectados.
+	avisos := eventosports.NuevosAvisos(tokens, c.Origenes, sesion.RolOrganizador)
+	servicio.AvisarCon(avisos)
+	// Login: 5 intentos por minuto por IP; el sexto recibe 429 con Retry-After.
+	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)
+	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, Avisos: avisos}).Rutas(r, tokens)
 	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second}
 	log.Printf("EventoSports listo en http://localhost:%s", c.Puerto)
 	log.Fatal(servidor.ListenAndServe())
@@ -68,4 +89,14 @@ func ipDelCliente(cabecera string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// porIP dice a quién se le cuenta cada petición: a la IP que anotó
+// ClientIPFromRemoteAddr. Si no se pudo leer una IP válida, se cuenta por
+// RemoteAddr, para que no todos los clientes compartan el mismo límite.
+func porIP(r *http.Request) (string, error) {
+	if ip := middleware.GetClientIP(r.Context()); ip != "" {
+		return httprate.CanonicalizeIP(ip), nil
+	}
+	return r.RemoteAddr, nil
 }
