@@ -15,11 +15,16 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 )
 
 func main() {
+	// Registros en JSON, una línea por evento (los lee el panel de Render).
+	// log.Printf y log.Fatal también salen por aquí.
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	migrar := flag.Bool("migrar", false, "con el dueño de las tablas: migra, siembra y da permisos al usuario de la API; después termina")
 	flag.Parse()
 	c, err := configuracion.Leer()
@@ -60,8 +65,9 @@ func main() {
 	// CABECERA_IP; sin la variable se usa la de la conexión.
 	r.Use(ipDelCliente(c.CabeceraIP))
 	r.Use(middleware.ClientIPFromRemoteAddr) // anota la IP del cliente
-	// Registro de cada petición en la terminal (debajo de CORS: las previas no se anotan).
-	r.Use(middleware.Logger)
+	// Registro de cada petición (debajo de CORS: las previas no se anotan).
+	// Solo la ruta: el ?token= de GET /ws no llega a los registros.
+	r.Use(registrarPeticiones(slog.Default()))
 	tokens := sesion.NuevosTokens(c.Secreto)
 	servicio := &negocio.Servicio{Almacen: &datos.AlmacenGORM{DB: db}}
 	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción.
