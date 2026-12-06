@@ -43,7 +43,7 @@ export function EstadoPago({ pago, detalle = false }) {
   const t = textos.pago
   if (pago.estado === 'pendiente') {
     return (
-      <div role="status" className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <div role="status" className="flex items-start gap-2 rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm text-texto">
         <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
         <p>
           <strong>{t.pendiente}</strong> · {t.pendienteDetalle}
@@ -53,7 +53,7 @@ export function EstadoPago({ pago, detalle = false }) {
   }
   if (pago.estado === 'rechazado') {
     return (
-      <div className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+      <div className="flex items-start gap-2 rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm text-texto">
         <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
           <strong>{t.rechazado}</strong>
@@ -63,7 +63,7 @@ export function EstadoPago({ pago, detalle = false }) {
     )
   }
   return (
-    <div className="flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">
+    <div className="flex items-start gap-2 rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm text-texto">
       <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div>
         <p>

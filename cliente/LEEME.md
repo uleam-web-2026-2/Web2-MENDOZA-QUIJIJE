@@ -77,7 +77,10 @@ Pagos con tarjeta de demostración: `4242 4242 4242 4242` se aprueba y `4000 000
 | `src/llegada.js` | El embudo: guarda `?ref=` y la hora de llegada, y el cupón. El banner del cupón lleva `data-cupon`. |
 | `src/textos.js` | Todos los textos de carga, sin datos y error de cada pantalla (van a la hoja del hito). |
 | `src/reportes.graphql` | Las dos consultas de la pantalla de reportes. |
+| `src/index.css` | El estilo: monocromo (blanco, negro y grises), letra Geist, líneas finas y titulares en dos tiempos. Los colores son variables, así sirven igual en claro y en oscuro. |
+| `src/tema.js` | El interruptor de tema claro u oscuro; la elección se guarda en el navegador (`eventosports-tema`). |
 | `public/privacidad.html` | El aviso de privacidad, como página estática (abre sin JavaScript). |
 | `public/og.png` | La imagen de la tarjeta al compartir (1200×630). |
+| `public/fuentes/geist.woff2` | La letra Geist (licencia OFL) para la página de privacidad, que no pasa por Vite. |
 
 `index.html` lleva `og:title`, `og:description` y `og:image`, y la analítica de terceros (Cloudflare Web Analytics, sin cookies).

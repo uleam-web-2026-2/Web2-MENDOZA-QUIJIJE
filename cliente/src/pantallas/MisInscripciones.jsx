@@ -1,44 +1,50 @@
 // Jugador: sus inscripciones. GET /inscripciones (y el pago con tarjeta de
 // las que esperan pago: GET /inscripciones/{id}/pago)
 import { Link } from 'react-router'
-import { CalendarDays } from 'lucide-react'
 import { api } from '../api'
 import { useCarga } from '../useCarga'
 import { useAvisos } from '../avisos'
 import { textos } from '../textos'
-import { fechaHora, precio } from '../formato'
+import { DEPORTES, fechaHora, precio } from '../formato'
 import { Momentos } from '../componentes/Momentos'
-import { EtiquetaEstado, IconoDeporte, Titulo } from '../componentes/Piezas'
+import { Encabezado, EtiquetaEstado, IconoDeporte } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
 
-function Fila({ inscripcion, alCambiar }) {
+function Fila({ inscripcion, numero, alCambiar }) {
   const ev = inscripcion.evento || {}
   const esperaPago = inscripcion.estado === 'reservada' && ev.precio > 0
   const { pago } = usePago(inscripcion.id, esperaPago)
   return (
-    <article className="tarjeta space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <IconoDeporte deporte={ev.deporte} />
-            <Link to={`/eventos/${ev.id}`} className="hover:underline">
-              {ev.titulo}
-            </Link>
-          </h2>
-          <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            {ev.inicio && fechaHora(ev.inicio)} · {precio(ev.precio)}
-          </p>
+    <li className="fila">
+      <div className="grid grid-cols-[36px_1fr] gap-x-4 gap-y-4 py-7 md:grid-cols-[48px_64px_minmax(0,1fr)_auto] md:gap-x-6">
+        <span className="etiqueta-num pt-1 text-[.8rem]">{String(numero).padStart(2, '0')}</span>
+        <span className="icono-fila max-md:hidden">
+          <IconoDeporte deporte={ev.deporte} />
+        </span>
+        <div className="min-w-0 space-y-4">
+          <div>
+            <small className="mb-2 block text-[.78rem] text-tenue">{DEPORTES[ev.deporte] || ev.deporte}</small>
+            <h2 className="titulo-fila">
+              <Link to={`/eventos/${ev.id}`} className="hover:underline hover:underline-offset-4">
+                {ev.titulo}
+              </Link>
+            </h2>
+            <p className="mt-2 text-[.95rem] text-tenue">
+              {ev.inicio && fechaHora(ev.inicio)} · {precio(ev.precio)}
+            </p>
+          </div>
+          {esperaPago && <EstadoPago pago={pago} />}
+          <Acciones inscripcion={inscripcion} evento={ev} rol="jugador" alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
+          <Link to={`/inscripciones/${inscripcion.id}`} className="enlace inline-block text-sm">
+            Ver detalle
+          </Link>
         </div>
-        <EtiquetaEstado estado={inscripcion.estado} />
+        <div className="col-start-2 md:col-start-auto">
+          <EtiquetaEstado estado={inscripcion.estado} />
+        </div>
       </div>
-      {esperaPago && <EstadoPago pago={pago} />}
-      <Acciones inscripcion={inscripcion} evento={ev} rol="jugador" alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
-      <Link to={`/inscripciones/${inscripcion.id}`} className="inline-block text-sm font-semibold text-cancha-oscuro underline">
-        Ver detalle
-      </Link>
-    </article>
+    </li>
   )
 }
 
@@ -51,7 +57,7 @@ export default function MisInscripciones() {
 
   return (
     <div>
-      <Titulo sub="Tus cupos, su estado y lo que falta para asegurarlos.">Mis inscripciones</Titulo>
+      <Encabezado etiqueta="01 / Jugador" titulo="Mis inscripciones." remate="Tu cupo y lo que falta." texto="Una reserva se asegura cuando pagas con tarjeta o cuando el organizador verifica tu transferencia." />
       <Momentos
         carga={carga}
         t={textos.misInscripciones}
@@ -63,11 +69,11 @@ export default function MisInscripciones() {
         }
       >
         {(lista) => (
-          <div className="space-y-4">
-            {lista.map((i) => (
-              <Fila key={i.id} inscripcion={i} alCambiar={() => carga.refrescar()} />
+          <ul className="filas">
+            {lista.map((i, n) => (
+              <Fila key={i.id} inscripcion={i} numero={n + 1} alCambiar={() => carga.refrescar()} />
             ))}
-          </div>
+          </ul>
         )}
       </Momentos>
     </div>

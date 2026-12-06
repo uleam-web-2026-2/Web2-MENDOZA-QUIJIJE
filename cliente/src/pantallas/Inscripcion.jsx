@@ -1,64 +1,70 @@
 // Detalle de una inscripción, para el jugador dueño o el organizador del
 // evento. GET /inscripciones/{id} · GET /eventos/{id} · GET /inscripciones/{id}/pago
 import { Link, Navigate, useLocation, useParams } from 'react-router'
-import { ArrowLeft, CalendarDays, MapPin } from 'lucide-react'
+import { CalendarClock, CalendarDays, MapPin, Wallet } from 'lucide-react'
 import { api } from '../api'
 import { useCarga } from '../useCarga'
 import { useAvisos } from '../avisos'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
-import { fechaCorta, fechaHora, precio } from '../formato'
+import { DEPORTES, ESTADOS, fechaCorta, fechaHora, precio } from '../formato'
 import { Momentos } from '../componentes/Momentos'
-import { EtiquetaEstado, IconoDeporte } from '../componentes/Piezas'
+import { EtiquetaEstado, IconoDeporte, Volver } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
 
 function Detalle({ inscripcion, evento, rol, alCambiar }) {
   const { pago } = usePago(inscripcion.id, evento.precio > 0)
   return (
-    <article className="tarjeta space-y-5 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-600">Inscripción n.º {inscripcion.id}</p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold">
-            <IconoDeporte deporte={evento.deporte} className="h-6 w-6" />
-            <Link to={`/eventos/${evento.id}`} className="hover:underline">
-              {evento.titulo}
-            </Link>
-          </h1>
-        </div>
-        <EtiquetaEstado estado={inscripcion.estado} />
-      </div>
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <div className="flex gap-2">
-          <CalendarDays className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+    <article>
+      <header className="grid gap-6 border-b border-linea pb-10 lg:grid-cols-[.42fr_1.58fr] lg:gap-[clamp(28px,5vw,76px)]">
+        <span className="etiqueta-num flex items-center gap-3 pt-2">
+          <span className="icono-fila h-11 w-11">
+            <IconoDeporte deporte={evento.deporte} className="h-5 w-5" />
+          </span>
+          Inscripción n.º {inscripcion.id} · {DEPORTES[evento.deporte] || evento.deporte}
+        </span>
+        <h1 className="titular">
+          <Link to={`/eventos/${evento.id}`} className="hover:underline hover:decoration-1 hover:underline-offset-8">
+            {evento.titulo}
+          </Link>
+          <span className="remate">{ESTADOS[inscripcion.estado] || inscripcion.estado}.</span>
+        </h1>
+      </header>
+      <div className="grid gap-10 pt-10 lg:grid-cols-[.42fr_1fr_.58fr] lg:gap-[clamp(28px,5vw,76px)]">
+        <span className="etiqueta-num max-lg:hidden">Detalle</span>
+        <dl className="filas m-0 [&>div]:flex [&>div]:gap-3 [&>div]:border-b [&>div]:border-linea [&>div]:py-4">
           <div>
-            <dt className="font-medium">Cuándo</dt>
+            <dt className="sr-only">Fecha y hora</dt>
+            <CalendarDays className="h-5 w-5 shrink-0 text-tenue" aria-hidden="true" />
             <dd>{fechaHora(evento.inicio)}</dd>
           </div>
-        </div>
-        {evento.sede && (
-          <div className="flex gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+          {evento.sede && (
             <div>
-              <dt className="font-medium">Dónde</dt>
+              <dt className="sr-only">Sede</dt>
+              <MapPin className="h-5 w-5 shrink-0 text-tenue" aria-hidden="true" />
               <dd>
                 {evento.sede.nombre}, {evento.sede.ciudad}
               </dd>
             </div>
+          )}
+          <div>
+            <dt className="sr-only">Precio</dt>
+            <Wallet className="h-5 w-5 shrink-0 text-tenue" aria-hidden="true" />
+            <dd>{precio(evento.precio)}</dd>
           </div>
-        )}
-        <div>
-          <dt className="font-medium">Precio</dt>
-          <dd>{precio(evento.precio)}</dd>
+          <div>
+            <dt className="sr-only">Fecha de inscripción</dt>
+            <CalendarClock className="h-5 w-5 shrink-0 text-tenue" aria-hidden="true" />
+            <dd>Inscrito el {fechaCorta(inscripcion.creado)}</dd>
+          </div>
+        </dl>
+        <div className="space-y-5">
+          <EtiquetaEstado estado={inscripcion.estado} />
+          {evento.precio > 0 && <EstadoPago pago={pago} detalle />}
+          <Acciones inscripcion={inscripcion} evento={evento} rol={rol} alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
         </div>
-        <div>
-          <dt className="font-medium">Inscrito el</dt>
-          <dd>{fechaCorta(inscripcion.creado)}</dd>
-        </div>
-      </dl>
-      {evento.precio > 0 && <EstadoPago pago={pago} detalle />}
-      <Acciones inscripcion={inscripcion} evento={evento} rol={rol} alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
+      </div>
     </article>
   )
 }
@@ -82,11 +88,8 @@ export default function Inscripcion() {
   const volver = sesion.rol === 'organizador' ? { a: carga.datos ? `/eventos/${carga.datos.evento.id}/inscritos` : '/mis-eventos', texto: 'Inscritos del evento' } : { a: '/mis-inscripciones', texto: 'Mis inscripciones' }
 
   return (
-    <div className="space-y-4">
-      <Link to={volver.a} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700 hover:text-noche">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {volver.texto}
-      </Link>
+    <div>
+      <Volver a={volver.a}>{volver.texto}</Volver>
       <Momentos
         carga={carga}
         t={textos.inscripcion}

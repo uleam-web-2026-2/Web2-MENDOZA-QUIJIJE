@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacidad · EventoSports</title>
     <meta name="description" content="Cómo cuida EventoSports tus datos personales." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EventoSports" />
     <meta property="og:title" content="EventoSports" />
@@ -16,72 +18,187 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="es_EC" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- El mismo tema que la app (claro u oscuro), antes de pintar. -->
+    <script>
+      (() => {
+        try {
+          const guardado = localStorage.getItem('eventosports-tema')
+          const oscuro = guardado ? guardado === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+        } catch (_) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
     <!-- Analítica de terceros: Cloudflare Web Analytics (sin cookies). -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN_DE_CLOUDFLARE"}'></script>
     <style>
-      :root { --cancha: #16a34a; --noche: #0f172a; --fondo: #f8fafc; }
+      @font-face {
+        font-family: 'Geist';
+        src: url('/fuentes/geist.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        --page: #ffffff;
+        --surface: #f6f6f6;
+        --text: #080808;
+        --muted-text: #656565;
+        --line: rgba(8, 8, 8, 0.13);
+        --gutter: clamp(20px, 4vw, 64px);
+      }
+      [data-theme='dark'] {
+        --page: #000000;
+        --surface: #0c0c0c;
+        --text: #f5f5f5;
+        --muted-text: #a3a3a3;
+        --line: rgba(255, 255, 255, 0.17);
+        color-scheme: dark;
+      }
       * { box-sizing: border-box; }
-      body { margin: 0; font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--noche); background: var(--fondo); line-height: 1.6; }
-      header { background: var(--noche); }
-      header a { display: inline-flex; align-items: center; gap: 0.5rem; color: #fff; font-weight: 700; font-size: 1.125rem; text-decoration: none; padding: 0.9rem 1rem; }
-      header span { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.5rem; background: var(--cancha); }
-      main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
-      article { background: #fff; border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0; }
-      h1 { font-family: Poppins, "Segoe UI", system-ui, sans-serif; font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.5rem; }
-      h2 { font-family: Poppins, "Segoe UI", system-ui, sans-serif; font-size: 1.25rem; margin: 2rem 0 0.5rem; }
-      ul { padding-left: 1.25rem; }
-      a { color: #15803d; }
-      .nota { color: #475569; font-size: 0.95rem; }
-      .volver { display: inline-block; margin-top: 2rem; min-height: 44px; padding: 0.6rem 1rem; border-radius: 0.5rem; background: var(--cancha); color: #fff; font-weight: 600; text-decoration: none; }
-      :focus-visible { outline: 3px solid #f97316; outline-offset: 2px; }
+      html { background: var(--page); }
+      body {
+        margin: 0;
+        font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: var(--text);
+        background: var(--page);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; }
+      :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+      .marco { max-width: 1312px; margin: 0 auto; padding: 0 var(--gutter); }
+
+      header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(14px); }
+      header .marco { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+      .marca { font-size: 1.25rem; font-weight: 720; letter-spacing: -0.055em; text-decoration: none; }
+      .regreso { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted-text); font-size: 0.82rem; font-weight: 550; text-decoration: none; }
+      .regreso:hover { color: var(--text); }
+
+      main { padding: clamp(56px, 9vw, 112px) 0 clamp(64px, 9vw, 120px); }
+      .cabeza, .bloque { display: grid; gap: 24px; }
+      .etiqueta { color: var(--muted-text); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+      h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 0.98; letter-spacing: -0.06em; font-weight: 620; }
+      h1 span { display: block; color: var(--muted-text); }
+      .nota { margin: 0; color: var(--muted-text); }
+      .bloque { border-top: 1px solid var(--line); padding: 40px 0; }
+      .cabeza { padding-bottom: 64px; }
+      h2 { margin: 0 0 12px; font-size: clamp(1.25rem, 2vw, 1.65rem); letter-spacing: -0.035em; font-weight: 580; line-height: 1.15; }
+      .bloque p, .bloque ul { margin: 0 0 12px; max-width: 46rem; }
+      .bloque ul { padding-left: 1.2rem; }
+      .bloque li { margin-bottom: 6px; }
+      .bloque li::marker { color: var(--muted-text); }
+      .bloque a { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+      .boton { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 24px; padding: 0 22px; border-radius: 9px; background: var(--text); color: var(--page); font-weight: 600; text-decoration: none; transition: transform 0.2s ease; }
+      .boton:hover { transform: translateY(-2px); }
+      .boton:active { transform: scale(0.98); }
+
+      footer { border-top: 1px solid var(--line); }
+      footer .marco { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 28px; padding-bottom: 28px; color: var(--muted-text); font-size: 0.82rem; }
+
+      @media (min-width: 1024px) {
+        .cabeza { grid-template-columns: 0.42fr 1fr 0.58fr; gap: clamp(28px, 5vw, 76px); }
+        .bloque { grid-template-columns: 0.42fr 1.58fr; gap: clamp(28px, 5vw, 76px); }
+        .cabeza .etiqueta, .cabeza .nota { padding-top: 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
     </style>
   </head>
   <body>
     <header>
-      <a href="/"><span aria-hidden="true">⚡</span>EventoSports</a>
+      <div class="marco">
+        <a class="marca" href="/">EventoSports</a>
+        <a class="regreso" href="/">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+          Volver a los eventos
+        </a>
+      </div>
     </header>
     <main>
-      <article>
-        <h1>Cómo cuidamos tus datos</h1>
-        <p class="nota">Actualizado el 6 de diciembre de 2026. EventoSports cumple la Ley Orgánica de Protección de Datos Personales del Ecuador (LOPDP). Te pedimos solo lo que el servicio necesita: nunca tu cédula.</p>
+      <div class="marco">
+        <div class="cabeza">
+          <span class="etiqueta">Privacidad</span>
+          <h1>Cómo cuidamos tus datos.<span>Solo lo que el servicio necesita.</span></h1>
+          <p class="nota">Actualizado el 6 de diciembre de 2026. EventoSports cumple la Ley Orgánica de Protección de Datos Personales del Ecuador (LOPDP). Te pedimos solo lo que el servicio necesita: nunca tu cédula.</p>
+        </div>
 
-        <h2>Qué datos pedimos</h2>
-        <ul>
-          <li>Al crear tu cuenta: un usuario, un nombre para mostrar (opcional), tu correo y una contraseña, que guardamos protegida (nadie puede leerla, ni nosotros).</li>
-          <li>Si llegaste por un enlace de una red social, de cuál vino (por ejemplo, TikTok) y cuándo llegaste.</li>
-          <li>Tus inscripciones a eventos y sus pagos: banco y número de referencia si pagas por transferencia; si pagas con tarjeta, solo guardamos los 4 últimos dígitos.</li>
-          <li>Si aceptas que te contactemos (es opcional).</li>
-        </ul>
+        <section class="bloque" aria-labelledby="s1">
+          <span class="etiqueta">01</span>
+          <div>
+            <h2 id="s1">Qué datos pedimos</h2>
+            <ul>
+              <li>Al crear tu cuenta: un usuario, un nombre para mostrar (opcional), tu correo y una contraseña, que guardamos protegida (nadie puede leerla, ni nosotros).</li>
+              <li>Si llegaste por un enlace de una red social, de cuál vino (por ejemplo, TikTok) y cuándo llegaste.</li>
+              <li>Tus inscripciones a eventos y sus pagos: banco y número de referencia si pagas por transferencia; si pagas con tarjeta, solo guardamos los 4 últimos dígitos.</li>
+              <li>Si aceptas que te contactemos (es opcional).</li>
+            </ul>
+          </div>
+        </section>
 
-        <h2>Para qué los usamos</h2>
-        <ul>
-          <li>Para que entres a tu cuenta y te inscribas en eventos.</li>
-          <li>Para que el organizador del evento sepa quién va y verifique tu pago.</li>
-          <li>Para avisarte en la app cuando cambia tu inscripción o tu pago.</li>
-          <li>Para contar, sin publicar nombres, cuántas personas llegan desde cada red social y se inscriben.</li>
-        </ul>
-        <p>No vendemos tus datos ni los usamos para publicidad.</p>
+        <section class="bloque" aria-labelledby="s2">
+          <span class="etiqueta">02</span>
+          <div>
+            <h2 id="s2">Para qué los usamos</h2>
+            <ul>
+              <li>Para que entres a tu cuenta y te inscribas en eventos.</li>
+              <li>Para que el organizador del evento sepa quién va y verifique tu pago.</li>
+              <li>Para avisarte en la app cuando cambia tu inscripción o tu pago.</li>
+              <li>Para contar, sin publicar nombres, cuántas personas llegan desde cada red social y se inscriben.</li>
+            </ul>
+            <p>No vendemos tus datos ni los usamos para publicidad.</p>
+          </div>
+        </section>
 
-        <h2>Quién los ve</h2>
-        <ul>
-          <li>Tú ves tus datos y tus inscripciones.</li>
-          <li>El organizador de un evento ve el usuario y el estado de quienes se inscriben en su evento, y los datos de la transferencia para verificar el pago. No ve tu correo.</li>
-          <li>Las dos personas responsables del proyecto, para mantener el servicio.</li>
-          <li>Nuestros proveedores guardan la información por nosotros: Render (servidores) y Neon (base de datos).</li>
-        </ul>
+        <section class="bloque" aria-labelledby="s3">
+          <span class="etiqueta">03</span>
+          <div>
+            <h2 id="s3">Quién los ve</h2>
+            <ul>
+              <li>Tú ves tus datos y tus inscripciones.</li>
+              <li>El organizador de un evento ve el usuario y el estado de quienes se inscriben en su evento, y los datos de la transferencia para verificar el pago. No ve tu correo.</li>
+              <li>Las dos personas responsables del proyecto, para mantener el servicio.</li>
+              <li>Nuestros proveedores guardan la información por nosotros: Render (servidores) y Neon (base de datos).</li>
+            </ul>
+          </div>
+        </section>
 
-        <h2>Analítica</h2>
-        <p>Usamos Cloudflare Web Analytics, una analítica de terceros, para contar visitas y de qué página llegan. No usa cookies ni guarda datos que te identifiquen; Cloudflare recibe datos técnicos de la visita (página, navegador, país aproximado).</p>
+        <section class="bloque" aria-labelledby="s4">
+          <span class="etiqueta">04</span>
+          <div>
+            <h2 id="s4">Analítica</h2>
+            <p>Usamos Cloudflare Web Analytics, una analítica de terceros, para contar visitas y de qué página llegan. No usa cookies ni guarda datos que te identifiquen; Cloudflare recibe datos técnicos de la visita (página, navegador, país aproximado).</p>
+          </div>
+        </section>
 
-        <h2>Inteligencia artificial</h2>
-        <p>La búsqueda «Busca como lo dirías» usa un proveedor de inteligencia artificial: Google Gemini o Groq. Lo que escribes en esa caja pasa por ese proveedor para convertirlo en filtros (deporte, nivel, ciudad y día). Solo le enviamos esa frase: nunca tu nombre, tu correo ni tu usuario. En su nivel gratuito, el proveedor puede usar lo que recibe para mejorar sus productos, así que no escribas datos personales en la búsqueda. Si prefieres no usarla, los filtros funcionan igual.</p>
+        <section class="bloque" aria-labelledby="s5">
+          <span class="etiqueta">05</span>
+          <div>
+            <h2 id="s5">Inteligencia artificial</h2>
+            <p>La búsqueda «Busca como lo dirías» usa un proveedor de inteligencia artificial: Google Gemini o Groq. Lo que escribes en esa caja pasa por ese proveedor para convertirlo en filtros (deporte, nivel, ciudad y día). Solo le enviamos esa frase: nunca tu nombre, tu correo ni tu usuario. En su nivel gratuito, el proveedor puede usar lo que recibe para mejorar sus productos, así que no escribas datos personales en la búsqueda. Si prefieres no usarla, los filtros funcionan igual.</p>
+          </div>
+        </section>
 
-        <h2>Contacto</h2>
-        <p>Aceptar que te contactemos es opcional: si no marcas la casilla al registrarte, no te escribiremos para nada que no sea tu cuenta. Puedes cambiar de idea cuando quieras.</p>
-        <p>Según la LOPDP, puedes pedir ver, corregir o borrar tus datos, u oponerte a su uso. Responsables: Carlos Sebastián Mendoza Avellán y Evelin Quijije Bailon (Manta, Manabí). Escríbenos a <a href="mailto:CORREO_DE_CONTACTO">CORREO_DE_CONTACTO</a> y te respondemos en un plazo de 15 días.</p>
-
-        <a class="volver" href="/">Volver a los eventos</a>
-      </article>
+        <section class="bloque" aria-labelledby="s6">
+          <span class="etiqueta">06</span>
+          <div>
+            <h2 id="s6">Contacto</h2>
+            <p>Aceptar que te contactemos es opcional: si no marcas la casilla al registrarte, no te escribiremos para nada que no sea tu cuenta. Puedes cambiar de idea cuando quieras.</p>
+            <p>Según la LOPDP, puedes pedir ver, corregir o borrar tus datos, u oponerte a su uso. Responsables: Carlos Sebastián Mendoza Avellán y Evelin Quijije Bailon (Manta, Manabí). Escríbenos a <a href="mailto:CORREO_DE_CONTACTO">CORREO_DE_CONTACTO</a> y te respondemos en un plazo de 15 días.</p>
+            <a class="boton" href="/">
+              Volver a los eventos
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </a>
+          </div>
+        </section>
+      </div>
     </main>
+    <footer>
+      <div class="marco">
+        <span>EventoSports · Eventos deportivos en Manabí</span>
+        <span>Manta · Ecuador · © 2026</span>
+      </div>
+    </footer>
   </body>
 </html>

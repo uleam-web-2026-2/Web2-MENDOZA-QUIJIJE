@@ -49,7 +49,7 @@ export function Acciones({ inscripcion, evento, rol, alCambiar, pagoPendiente = 
   if (rol === 'jugador') {
     if (estado === 'reservada' && conPrecio && !pagoPendiente) {
       botones.push(
-        <Link key="tarjeta" to={`/inscripciones/${id}/pago`} className="boton-naranja">
+        <Link key="tarjeta" to={`/inscripciones/${id}/pago`} className="boton-principal">
           <CreditCard className="h-4 w-4" aria-hidden="true" />
           Pagar con tarjeta
         </Link>,
@@ -95,11 +95,11 @@ export function Acciones({ inscripcion, evento, rol, alCambiar, pagoPendiente = 
 
   return (
     <div className="space-y-3">
-      {rol === 'jugador' && estado === 'pago_por_verificar' && <p className="text-sm text-amber-900">{textos.transferencia.revisando}</p>}
+      {rol === 'jugador' && estado === 'pago_por_verificar' && <p className="text-sm text-texto">{textos.transferencia.revisando}</p>}
 
       {transferencia && (
-        <form onSubmit={enviarTransferencia} className="space-y-3 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200">
-          <p className="text-sm text-slate-700">Escribe los datos de la transferencia que hiciste al organizador.</p>
+        <form onSubmit={enviarTransferencia} className="space-y-3 rounded-[12px] border border-linea bg-superficie p-5">
+          <p className="text-sm text-tenue">Escribe los datos de la transferencia que hiciste al organizador.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor={`banco-${id}`} className="etiqueta">Banco</label>

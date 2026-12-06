@@ -1,12 +1,25 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EventoSports</title>
     <meta name="description" content="Encuentra eventos deportivos en Manabí e inscríbete en un minuto." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#0F172A" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <!-- Tema claro u oscuro antes de pintar, para que no parpadee. -->
+    <script>
+      (() => {
+        try {
+          const guardado = localStorage.getItem('eventosports-tema')
+          const oscuro = guardado ? guardado === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+        } catch (_) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
 
     <!-- Tarjeta al compartir (Open Graph). Las direcciones van completas. -->
     <meta property="og:type" content="website" />

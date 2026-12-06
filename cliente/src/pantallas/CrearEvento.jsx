@@ -1,14 +1,14 @@
 // Organizador: publicar un evento. GET /sedes (selector) · POST /eventos
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, LoaderCircle, Plus } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { api, mensajeDe } from '../api'
 import { useCarga } from '../useCarga'
 import { useMostrarAviso } from '../avisos'
 import { textos } from '../textos'
 import { DEPORTES, NIVELES } from '../formato'
 import { Momentos, MensajeError } from '../componentes/Momentos'
-import { Titulo } from '../componentes/Piezas'
+import { Encabezado, Volver } from '../componentes/Piezas'
 
 // La hora que se escribe es la de Ecuador (UTC−5, sin horario de verano).
 const aInicio = (local) => `${local}:00-05:00`
@@ -71,7 +71,7 @@ export default function CrearEvento() {
       <label htmlFor={nombre} className="etiqueta">{etiqueta}</label>
       {entrada}
       {mostrarError(nombre) && (
-        <p id={`${nombre}-error`} className="mt-1 text-sm text-red-700">
+        <p id={`${nombre}-error`} className="mt-1 text-sm text-texto">
           {vivos[nombre]}
         </p>
       )}
@@ -80,15 +80,12 @@ export default function CrearEvento() {
   const tocar = (nombre) => () => setTocado((x) => ({ ...x, [nombre]: true }))
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <Link to="/mis-eventos" className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700 hover:text-noche">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Mis eventos
-      </Link>
-      <Titulo sub="Publica tu evento y empieza a recibir inscripciones.">Crear evento</Titulo>
+    <div>
+      <Volver a="/mis-eventos">Mis eventos</Volver>
+      <Encabezado etiqueta="Nuevo evento" titulo="Crea un evento." remate="Empieza a recibir inscripciones." texto="La fecha y la hora van en hora de Ecuador. Si el evento es gratis, deja el precio en 0." />
       <Momentos carga={sedes} t={t} filas={2} esVacio={(l) => !l || l.length === 0}>
         {(lista) => (
-          <form onSubmit={enviar} className="tarjeta space-y-5 p-6" noValidate>
+          <form onSubmit={enviar} className="mx-auto max-w-2xl space-y-6 border-t border-linea pt-10" noValidate>
             {campo(
               'titulo',
               'Título',
@@ -145,8 +142,8 @@ export default function CrearEvento() {
             </div>
             <MensajeError error={error} />
             <button type="submit" disabled={enviando} className="boton-principal w-full">
-              {enviando ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
               {enviando ? t.enviando : 'Publicar evento'}
+              {enviando ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </form>
         )}

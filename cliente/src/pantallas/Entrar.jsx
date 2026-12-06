@@ -1,7 +1,7 @@
 // Iniciar sesión. POST /login
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import { LoaderCircle, LogIn } from 'lucide-react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { api, ErrorApi } from '../api'
 import { iniciarSesion, inicioDe, sesionActual, useSesion } from '../sesion'
 import { textos } from '../textos'
@@ -42,11 +42,15 @@ export default function Entrar() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="tarjeta p-6 sm:p-8">
-        <h1 className="text-2xl font-bold">Iniciar sesión</h1>
-        <p className="mt-1 text-slate-600">Entra para inscribirte o para organizar tus eventos.</p>
-        {params.get('vencida') && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{textos.general.sesionVencida}</p>}
+    <div className="grid gap-12 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-24">
+      <header>
+        <span className="etiqueta-num">Iniciar sesión</span>
+        <h1 className="titular mt-6">
+          Entra a tu cuenta.<span className="remate">Inscríbete o publica tus eventos.</span>
+        </h1>
+      </header>
+      <div>
+        {params.get('vencida') && <p className="mt-4 rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm text-texto">{textos.general.sesionVencida}</p>}
         <form onSubmit={enviar} className="mt-6 space-y-4" noValidate>
           <div>
             <label htmlFor="usuario" className="etiqueta">Usuario</label>
@@ -72,13 +76,13 @@ export default function Entrar() {
           </div>
           <MensajeError error={error} />
           <button type="submit" disabled={enviando} className="boton-principal w-full">
-            {enviando ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogIn className="h-4 w-4" aria-hidden="true" />}
             {enviando ? t.cargando : 'Entrar'}
+            {enviando ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         </form>
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-tenue">
           ¿No tienes cuenta?{' '}
-          <Link to={`/registro${volver ? `?volver=${encodeURIComponent(volver)}` : ''}`} className="font-semibold text-cancha-oscuro underline">
+          <Link to={`/registro${volver ? `?volver=${encodeURIComponent(volver)}` : ''}`} className="enlace">
             Crea una gratis
           </Link>
         </p>

@@ -2,14 +2,14 @@
 // GET /eventos?deporte=&nivel=&ciudad=  ·  POST /eventos/interpretar
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { LoaderCircle, Search, Sparkles, X } from 'lucide-react'
+import { ArrowRight, LoaderCircle, Sparkles, X } from 'lucide-react'
 import { api, ErrorApi } from '../api'
 import { useCarga } from '../useCarga'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
 import { DEPORTES, NIVELES, diaDe, diaLargo, hoy } from '../formato'
 import { Momentos } from '../componentes/Momentos'
-import { TarjetaEvento } from '../componentes/Piezas'
+import { Encabezado, FilaEvento } from '../componentes/Piezas'
 
 const SIN_FILTROS = { deporte: '', nivel: '', ciudad: '', dia: '' }
 
@@ -39,56 +39,60 @@ function BuscadorIA({ alEntender }) {
   }
 
   return (
-    <section aria-labelledby="titulo-ia" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-      <h2 id="titulo-ia" className="flex items-center gap-2 text-lg font-semibold">
-        <Sparkles className="h-5 w-5 text-naranja" aria-hidden="true" />
-        {t.titulo}
-      </h2>
-      {sesion ? (
-        <form onSubmit={enviar} className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <label htmlFor="frase" className="sr-only">
-            Qué quieres jugar, cuándo y dónde
-          </label>
-          <input
-            id="frase"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            maxLength={300}
-            placeholder={`Por ejemplo: ${t.ejemplo}`}
-            className="campo mt-0 flex-1"
-          />
-          <button type="submit" className="boton-principal" disabled={estado.fase === 'cargando'}>
-            {estado.fase === 'cargando' ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-            Buscar
-          </button>
-        </form>
-      ) : (
-        <p className="mt-2 text-slate-700">
-          <Link to="/entrar?volver=/" className="font-semibold text-cancha-oscuro underline">
-            {t.sinSesion}
-          </Link>{' '}
-          Escribe, por ejemplo, «{t.ejemplo}» y llenamos los filtros por ti.
-        </p>
-      )}
-      <div aria-live="polite" className="mt-2 text-sm">
-        {estado.fase === 'cargando' && <p className="text-slate-600">{t.cargando}</p>}
-        {estado.fase === 'aviso' && <p className="text-amber-800">{estado.mensaje}</p>}
-        {estado.fase === 'listo' && (
-          <p className="text-slate-700">
-            {t.entendimos}{' '}
-            <strong>
-              {[
-                DEPORTES[estado.sugerencia.deporte],
-                NIVELES[estado.sugerencia.nivel],
-                estado.sugerencia.ciudad,
-                estado.sugerencia.fecha && diaLargo(estado.sugerencia.fecha),
-              ]
-                .filter(Boolean)
-                .join(' · ') || '—'}
-            </strong>
-            . Puedes cambiar los filtros abajo.
-          </p>
-        )}
+    <section aria-labelledby="titulo-ia" className="border-y border-linea bg-superficie px-5 py-7 sm:px-8">
+      <div className="grid gap-5 lg:grid-cols-[.42fr_1.58fr] lg:gap-[clamp(28px,5vw,76px)]">
+        <h2 id="titulo-ia" className="m-0 flex items-start gap-2 text-[.75rem] font-semibold text-tenue">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {t.titulo}
+        </h2>
+        <div>
+          {sesion ? (
+            <form onSubmit={enviar} className="flex flex-col gap-3 sm:flex-row">
+              <label htmlFor="frase" className="sr-only">
+                Qué quieres jugar, cuándo y dónde
+              </label>
+              <input
+                id="frase"
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                maxLength={300}
+                placeholder={t.ejemplo}
+                className="campo mt-0 min-h-[50px] flex-1 text-[1.05rem]"
+              />
+              <button type="submit" className="boton-principal" disabled={estado.fase === 'cargando'}>
+                Buscar
+                {estado.fase === 'cargando' ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </form>
+          ) : (
+            <p className="m-0 text-[1.05rem] leading-relaxed">
+              Escribe «{t.ejemplo}» y llenamos los filtros por ti.{' '}
+              <Link to="/entrar?volver=/" className="enlace">
+                {t.sinSesion}
+              </Link>
+            </p>
+          )}
+          <div aria-live="polite" className="mt-3 min-h-5 text-sm">
+            {estado.fase === 'cargando' && <p className="text-tenue">{t.cargando}</p>}
+            {estado.fase === 'aviso' && <p>{estado.mensaje}</p>}
+            {estado.fase === 'listo' && (
+              <p className="text-tenue">
+                {t.entendimos}{' '}
+                <strong className="font-semibold text-texto">
+                  {[
+                    DEPORTES[estado.sugerencia.deporte],
+                    NIVELES[estado.sugerencia.nivel],
+                    estado.sugerencia.ciudad,
+                    estado.sugerencia.fecha && diaLargo(estado.sugerencia.fecha),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
+                </strong>
+                . Puedes cambiar los filtros abajo.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   )
@@ -122,24 +126,22 @@ export default function Eventos() {
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
 
   const alEntender = (s) => {
-    setFiltros({
-      deporte: s.deporte || '',
-      nivel: s.nivel || '',
-      ciudad: s.ciudad || '',
-      dia: s.fecha || '',
-    })
+    setFiltros({ deporte: s.deporte || '', nivel: s.nivel || '', ciudad: s.ciudad || '', dia: s.fecha || '' })
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold sm:text-4xl">Encuentra tu próximo partido en Manabí</h1>
-        <p className="mt-2 text-slate-600">Fútbol, pádel, tenis, básquet y natación. Elige, inscríbete y juega.</p>
-      </header>
+    <div>
+      <Encabezado
+        portada
+        etiqueta="01 / Eventos en Manabí"
+        titulo="Encuentra tu próximo partido."
+        remate="Inscríbete en un minuto."
+        texto="Fútbol, pádel, tenis, básquet y natación en Manabí. Elige un evento, reserva tu cupo y paga en línea."
+      />
 
       <BuscadorIA alEntender={alEntender} />
 
-      <section aria-label="Filtros" className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:items-end">
+      <section aria-label="Filtros" className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
         <div>
           <label htmlFor="f-deporte" className="etiqueta">Deporte</label>
           <select id="f-deporte" value={filtros.deporte} onChange={cambiar('deporte')} className="campo">
@@ -160,7 +162,7 @@ export default function Eventos() {
         </div>
         <div>
           <label htmlFor="f-ciudad" className="etiqueta">Ciudad</label>
-          <input id="f-ciudad" list="ciudades" value={filtros.ciudad} onChange={cambiar('ciudad')} placeholder="Manta" className="campo" />
+          <input id="f-ciudad" list="ciudades" value={filtros.ciudad} onChange={cambiar('ciudad')} placeholder="Todas" className="campo" />
           <datalist id="ciudades">
             {ciudades.map((c) => (
               <option key={c} value={c} />
@@ -177,32 +179,33 @@ export default function Eventos() {
         </button>
       </section>
 
-      <Momentos
-        carga={{ ...carga, datos: visibles }}
-        t={{ ...textos.eventos, vacio: hayFiltros ? textos.eventos.vacioConFiltros : textos.eventos.vacio }}
-        esVacio={(l) => l.length === 0}
-        vacio={
-          hayFiltros && (
-            <button type="button" onClick={() => setFiltros(SIN_FILTROS)} className="boton-secundario">
-              Quitar filtros
-            </button>
-          )
-        }
-      >
-        {(lista) => (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {lista.map((e) => (
-              <li key={e.id}>
-                <TarjetaEvento evento={e}>
-                  <Link to={`/eventos/${e.id}`} className="boton-principal w-full">
-                    Ver evento
-                  </Link>
-                </TarjetaEvento>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Momentos>
+      <div className="mt-12">
+        <Momentos
+          carga={{ ...carga, datos: visibles }}
+          t={{ ...textos.eventos, vacio: hayFiltros ? textos.eventos.vacioConFiltros : textos.eventos.vacio }}
+          esVacio={(l) => l.length === 0}
+          vacio={
+            hayFiltros && (
+              <button type="button" onClick={() => setFiltros(SIN_FILTROS)} className="boton-secundario">
+                Quitar filtros
+              </button>
+            )
+          }
+        >
+          {(lista) => (
+            <>
+              <p className="etiqueta-num mb-4">
+                {lista.length} {lista.length === 1 ? 'evento' : 'eventos'}
+              </p>
+              <ul className="filas m-0 list-none p-0">
+                {lista.map((e, i) => (
+                  <FilaEvento key={e.id} evento={e} numero={i + 1} a={`/eventos/${e.id}`} />
+                ))}
+              </ul>
+            </>
+          )}
+        </Momentos>
+      </div>
     </div>
   )
 }

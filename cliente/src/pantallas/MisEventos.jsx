@@ -1,13 +1,13 @@
 // Organizador: sus eventos. GET /eventos (los suyos: organizador_id = su id)
 import { Link } from 'react-router'
-import { Plus } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { api } from '../api'
 import { useCarga } from '../useCarga'
 import { useAvisos } from '../avisos'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
 import { Momentos } from '../componentes/Momentos'
-import { TarjetaEvento, Titulo } from '../componentes/Piezas'
+import { Encabezado, FilaEvento } from '../componentes/Piezas'
 
 export default function MisEventos() {
   const sesion = useSesion()
@@ -19,13 +19,12 @@ export default function MisEventos() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <Titulo sub="Lo que publicaste y cuánta gente se inscribió.">Mis eventos</Titulo>
-        <Link to="/eventos/nuevo" className="boton-principal mb-6">
-          <Plus className="h-4 w-4" aria-hidden="true" />
+      <Encabezado etiqueta="01 / Organizador" titulo="Mis eventos." remate="Lo que publicaste." texto="Cada fila muestra los cupos confirmados. Entra a un evento para ver quién se inscribió y aprobar los pagos.">
+        <Link to="/eventos/nuevo" className="boton-principal">
           Crear evento
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
-      </div>
+      </Encabezado>
       <Momentos
         carga={carga}
         t={textos.misEventos}
@@ -37,24 +36,26 @@ export default function MisEventos() {
         }
       >
         {(lista) => (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {lista.map((e) => (
-              <li key={e.id}>
-                <TarjetaEvento evento={e}>
-                  <p className="w-full text-sm text-slate-700">
-                    {/* cupos_libres descuenta solo las confirmadas: una reserva no ocupa cupo. */}
-                    <strong>{e.cupos - (e.cupos_libres ?? e.cupos)}</strong>{' '}
-                    {e.cupos - (e.cupos_libres ?? e.cupos) === 1 ? 'cupo confirmado' : 'cupos confirmados'}
+          <ul className="filas">
+            {lista.map((e, i) => {
+              // cupos_libres descuenta solo las confirmadas: una reserva no ocupa cupo.
+              const confirmados = e.cupos - (e.cupos_libres ?? e.cupos)
+              return (
+                <FilaEvento key={e.id} evento={e} numero={i + 1} a={`/eventos/${e.id}/inscritos`}>
+                  <p className="tabular mr-auto self-center text-[.9rem] text-tenue">
+                    <strong className="font-semibold text-texto">{confirmados}</strong>{' '}
+                    {confirmados === 1 ? 'cupo confirmado' : 'cupos confirmados'}
                   </p>
-                  <Link to={`/eventos/${e.id}/inscritos`} className="boton-principal flex-1">
+                  <Link to={`/eventos/${e.id}/inscritos`} className="boton-principal boton-chico">
                     Ver inscritos
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
-                  <Link to={`/eventos/${e.id}`} className="boton-secundario">
+                  <Link to={`/eventos/${e.id}`} className="boton-secundario boton-chico">
                     Ver evento
                   </Link>
-                </TarjetaEvento>
-              </li>
-            ))}
+                </FilaEvento>
+              )
+            })}
           </ul>
         )}
       </Momentos>

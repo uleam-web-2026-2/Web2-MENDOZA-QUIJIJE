@@ -1,14 +1,14 @@
 // Organizador: los inscritos de su evento. GET /eventos/{id} ·
 // GET /eventos/{id}/inscripciones · PATCH /inscripciones/{id}/estado
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { api } from '../api'
 import { useCarga } from '../useCarga'
 import { useAvisos } from '../avisos'
 import { textos } from '../textos'
 import { ESTADOS, dinero, fechaCorta, fechaHora, precio } from '../formato'
 import { Momentos } from '../componentes/Momentos'
-import { EtiquetaEstado } from '../componentes/Piezas'
+import { Encabezado, EtiquetaEstado, Volver } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 
 export default function Inscritos() {
@@ -32,11 +32,8 @@ export default function Inscritos() {
   }
 
   return (
-    <div className="space-y-4">
-      <Link to="/mis-eventos" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700 hover:text-noche">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Mis eventos
-      </Link>
+    <div>
+      <Volver a="/mis-eventos">Mis eventos</Volver>
       <Momentos
         carga={carga}
         t={textos.inscritos}
@@ -49,39 +46,44 @@ export default function Inscritos() {
       >
         {({ evento, inscritos }) => (
           <>
-            <header className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-bold sm:text-3xl">{evento.titulo}</h1>
-                <p className="mt-1 text-slate-600">
-                  {fechaHora(evento.inicio)} · {precio(evento.precio)} · {evento.cupos_libres ?? evento.cupos} de {evento.cupos} cupos libres
-                </p>
-                <p className="mt-1 text-sm text-slate-700">{resumen(inscritos)}</p>
-              </div>
-              <button type="button" onClick={carga.recargar} className="boton-secundario">
+            <Encabezado
+              etiqueta="Inscritos"
+              titulo={evento.titulo}
+              remate={`${inscritos.length} ${inscritos.length === 1 ? 'inscrito' : 'inscritos'}.`}
+              texto={`${fechaHora(evento.inicio)} · ${precio(evento.precio)} · ${evento.cupos_libres ?? evento.cupos} de ${evento.cupos} cupos libres`}
+            >
+              <p className="text-sm text-tenue">{resumen(inscritos)}</p>
+              <button type="button" onClick={carga.recargar} className="boton-secundario boton-chico">
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Actualizar
               </button>
-            </header>
-            <ul className="space-y-3">
-              {inscritos.map((i) => (
-                <li key={i.id} className="tarjeta space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-lg font-semibold">{i.jugador?.nombre || `Jugador ${i.jugador_id}`}</p>
-                      <p className="text-sm text-slate-600">Inscrito el {fechaCorta(i.creado)}</p>
+            </Encabezado>
+            <ul className="filas">
+              {inscritos.map((i, n) => (
+                <li key={i.id} className="fila">
+                  <div className="grid grid-cols-[36px_1fr] gap-x-4 gap-y-4 py-7 md:grid-cols-[48px_minmax(0,1fr)_auto] md:gap-x-6">
+                    <span className="etiqueta-num pt-1 text-[.8rem]">{String(n + 1).padStart(2, '0')}</span>
+                    <div className="min-w-0 space-y-4">
+                      <div>
+                        <p className="titulo-fila">{i.jugador?.nombre || `Jugador ${i.jugador_id}`}</p>
+                        <p className="mt-2 text-[.95rem] text-tenue">Inscrito el {fechaCorta(i.creado)}</p>
+                      </div>
+                      {i.ultimo_pago && (
+                        <p className="rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm leading-relaxed">
+                          Transferencia: <strong className="font-semibold">{i.ultimo_pago.banco}</strong> · referencia{' '}
+                          <strong className="font-semibold">{i.ultimo_pago.referencia}</strong>
+                          {i.ultimo_pago.monto > 0 && <> · {dinero(i.ultimo_pago.monto)}</>}
+                        </p>
+                      )}
+                      <Acciones inscripcion={i} evento={evento} rol="organizador" alCambiar={() => carga.refrescar()} />
+                      <Link to={`/inscripciones/${i.id}`} className="enlace inline-block text-sm">
+                        Ver detalle y pago con tarjeta
+                      </Link>
                     </div>
-                    <EtiquetaEstado estado={i.estado} />
+                    <div className="col-start-2 md:col-start-auto">
+                      <EtiquetaEstado estado={i.estado} />
+                    </div>
                   </div>
-                  {i.ultimo_pago && (
-                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200">
-                      Transferencia: <strong>{i.ultimo_pago.banco}</strong> · referencia <strong>{i.ultimo_pago.referencia}</strong>
-                      {i.ultimo_pago.monto > 0 && <> · {dinero(i.ultimo_pago.monto)}</>}
-                    </p>
-                  )}
-                  <Acciones inscripcion={i} evento={evento} rol="organizador" alCambiar={() => carga.refrescar()} />
-                  <Link to={`/inscripciones/${i.id}`} className="inline-block text-sm font-semibold text-cancha-oscuro underline">
-                    Ver detalle y pago con tarjeta
-                  </Link>
                 </li>
               ))}
             </ul>

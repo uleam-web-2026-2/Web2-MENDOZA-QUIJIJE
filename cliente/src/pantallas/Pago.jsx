@@ -3,7 +3,7 @@
 // GET /inscripciones/{id}/pago. Nunca se cobra dinero real.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, CreditCard, LoaderCircle, ShieldCheck, Tag } from 'lucide-react'
+import { ArrowRight, LoaderCircle, ShieldCheck, Tag } from 'lucide-react'
 import { api } from '../api'
 import { useCarga } from '../useCarga'
 import { textos } from '../textos'
@@ -11,6 +11,7 @@ import { dinero, fechaHora } from '../formato'
 import { CUPON, DESCUENTO, leerLlegada } from '../llegada'
 import { Momentos, MensajeError } from '../componentes/Momentos'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
+import { Volver } from '../componentes/Piezas'
 
 const DEMO = ['4242424242424242', '4000000000000002']
 const soloDigitos = (t) => t.replace(/\D/g, '')
@@ -64,8 +65,8 @@ function Formulario({ inscripcion, evento }) {
   }
 
   // Ya hay un pago en curso o aprobado: se muestra su estado en vez del formulario.
-  if (pago === undefined) return <p className="text-sm text-slate-600">{t.cargando}</p>
-  if (!pago && inscripcion.estado !== 'reservada') return <p className="text-slate-700">{t.vacio}</p>
+  if (pago === undefined) return <p className="text-sm text-tenue">{t.cargando}</p>
+  if (!pago && inscripcion.estado !== 'reservada') return <p className="text-tenue">{t.vacio}</p>
   if (pago && (pago.estado !== 'rechazado' || inscripcion.estado !== 'reservada')) {
     return (
       <div className="space-y-4">
@@ -85,12 +86,12 @@ function Formulario({ inscripcion, evento }) {
   return (
     <form onSubmit={pagar} className="space-y-5" noValidate>
       {pago?.estado === 'rechazado' && <EstadoPago pago={pago} />}
-      <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900">
+      <div className="rounded-[12px] border border-linea bg-superficie px-5 py-4 text-sm leading-relaxed">
         <p className="flex items-center gap-2 font-semibold">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           {t.aviso}
         </p>
-        <p className="mt-1">{t.tarjetas}</p>
+        <p className="mt-1 text-tenue">{t.tarjetas}</p>
       </div>
       <div>
         <label htmlFor="tarjeta" className="etiqueta">Número de tarjeta</label>
@@ -115,7 +116,7 @@ function Formulario({ inscripcion, evento }) {
         </div>
       </div>
       <div>
-        <label htmlFor="cupon" className="etiqueta">Cupón <span className="font-normal text-slate-500">(opcional)</span></label>
+        <label htmlFor="cupon" className="etiqueta">Cupón <span className="font-normal text-tenue">(opcional)</span></label>
         <div className="mt-1 flex gap-2">
           <input id="cupon" value={cupon} onChange={(e) => setCupon(e.target.value.toUpperCase())} className="campo mt-0 flex-1 font-mono" placeholder={CUPON} />
           <button type="button" onClick={aplicar} className="boton-secundario">
@@ -123,31 +124,31 @@ function Formulario({ inscripcion, evento }) {
             Aplicar
           </button>
         </div>
-        {avisoCupon && <p className={`mt-1 text-sm ${conDescuento ? 'text-green-800' : 'text-red-700'}`}>{avisoCupon}</p>}
+        {avisoCupon && <p className="mt-2 text-sm text-tenue">{avisoCupon}</p>}
       </div>
-      <div className="rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200">
+      <div className="border-y border-linea py-5">
         {conDescuento && (
-          <p className="flex justify-between text-sm text-slate-600">
+          <p className="flex justify-between text-sm text-tenue">
             <span>Precio</span>
             <span className="line-through">{dinero(evento.precio)}</span>
           </p>
         )}
         {conDescuento && (
-          <p className="flex justify-between text-sm text-green-800">
+          <p className="flex justify-between text-sm text-texto">
             <span>Cupón {CUPON}</span>
             <span>−{DESCUENTO} %</span>
           </p>
         )}
-        <p className="mt-1 flex justify-between text-lg font-bold">
-          <span>Total</span>
-          <span>{dinero(total)}</span>
+        <p className="tabular mt-1 flex items-baseline justify-between">
+          <span className="font-semibold">Total</span>
+          <span className="text-[1.8rem] font-semibold tracking-[-0.04em]">{dinero(total)}</span>
         </p>
-        <p className="mt-1 text-xs text-slate-600">El descuento lo aplica el sistema de pagos, una vez por persona.</p>
+        <p className="mt-1 text-xs text-tenue">El descuento lo aplica el sistema de pagos, una vez por persona.</p>
       </div>
       <MensajeError error={error} />
-      <button type="submit" disabled={enviando} className="boton-naranja w-full text-lg">
-        {enviando ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <CreditCard className="h-5 w-5" aria-hidden="true" />}
+      <button type="submit" disabled={enviando} className="boton-principal w-full">
         {enviando ? t.enviando : `Pagar ${dinero(total)}`}
+        {enviando ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
       </button>
     </form>
   )
@@ -162,13 +163,16 @@ export default function Pago() {
   }, [id])
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Link to="/mis-inscripciones" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700 hover:text-noche">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Mis inscripciones
-      </Link>
-      <div className="tarjeta p-6">
-        <h1 className="text-2xl font-bold">{textos.pago.titulo}</h1>
+    <div>
+      <Volver a="/mis-inscripciones">Mis inscripciones</Volver>
+      <div className="grid gap-12 lg:grid-cols-[1fr_minmax(0,480px)] lg:gap-24">
+        <header>
+          <span className="etiqueta-num">Pago con tarjeta</span>
+          <h1 className="titular mt-6">
+            {textos.pago.titulo}.<span className="remate">No se cobra dinero real.</span>
+          </h1>
+        </header>
+        <div className="lg:pt-2">
         <Momentos
           carga={carga}
           t={textos.pago}
@@ -181,15 +185,16 @@ export default function Pago() {
           }
         >
           {({ inscripcion, evento }) => (
-            <div className="mt-4 space-y-5">
-              <p className="text-slate-700">
-                <strong>{evento.titulo}</strong>
-                <span className="block text-sm">{fechaHora(evento.inicio)}</span>
+            <div className="space-y-6">
+              <p className="border-b border-linea pb-5">
+                <strong className="block text-[1.15rem] font-semibold tracking-[-0.025em]">{evento.titulo}</strong>
+                <span className="mt-1 block text-sm text-tenue">{fechaHora(evento.inicio)}</span>
               </p>
               <Formulario inscripcion={inscripcion} evento={evento} />
             </div>
           )}
         </Momentos>
+        </div>
       </div>
     </div>
   )

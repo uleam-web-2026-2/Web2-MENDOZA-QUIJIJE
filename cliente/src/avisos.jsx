@@ -32,6 +32,7 @@ function textoDe(aviso, rol) {
 export function ProveedorAvisos({ children }) {
   const sesion = useSesion()
   const [flotantes, setFlotantes] = useState([])
+  const [conectado, setConectado] = useState(false)
   const oyentes = useRef(new Set())
   const siguiente = useRef(1)
 
@@ -51,7 +52,10 @@ export function ProveedorAvisos({ children }) {
   const vence = sesion?.vence
 
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      setConectado(false)
+      return
+    }
     let ws
     let cerrado = false
     let intento = 0
@@ -61,6 +65,7 @@ export function ProveedorAvisos({ children }) {
       ws = new WebSocket(direccionAvisos(token))
       ws.onopen = () => {
         intento = 0
+        setConectado(true)
       }
       ws.onmessage = (e) => {
         let aviso
@@ -74,6 +79,7 @@ export function ProveedorAvisos({ children }) {
         oyentes.current.forEach((fn) => fn(aviso))
       }
       ws.onclose = () => {
+        setConectado(false)
         if (cerrado || (vence && Date.now() >= vence)) return
         // Se reconecta con espera creciente: 1 s, 2 s, 4 s… hasta 30 s.
         espera = setTimeout(conectar, Math.min(30000, 1000 * 2 ** intento++))
@@ -94,30 +100,28 @@ export function ProveedorAvisos({ children }) {
   }, [])
 
   return (
-    <Contexto.Provider value={{ escuchar, mostrar }}>
+    <Contexto.Provider value={{ escuchar, mostrar, conectado }}>
       {children}
       <div
         aria-live="polite"
-        className="fixed inset-x-3 bottom-20 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:left-auto sm:right-6 sm:w-96"
+        className="fixed inset-x-3 bottom-24 z-[95] flex flex-col items-end gap-2 sm:bottom-6 sm:left-auto sm:right-6 sm:w-96"
       >
         {flotantes.map((f) => (
           <div
             key={f.id}
             role="status"
-            className={`flex w-full items-start gap-3 rounded-xl border bg-white p-4 shadow-lg ${
-              f.mal ? 'border-red-200' : f.bien ? 'border-green-200' : 'border-slate-200'
-            }`}
+            className="flex w-full items-start gap-3 rounded-xl border border-inverso-linea bg-inverso p-4 text-inverso-texto shadow-[0_16px_48px_rgba(0,0,0,.18)]"
           >
-            <Bell className={`mt-0.5 h-5 w-5 shrink-0 ${f.mal ? 'text-red-600' : 'text-cancha'}`} aria-hidden="true" />
+            <Bell className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex-1 text-sm">
               <p className="font-medium">{f.texto}</p>
               {f.enlace && (
-                <Link to={f.enlace} onClick={() => quitar(f.id)} className="mt-1 inline-block font-semibold text-cancha-oscuro underline">
+                <Link to={f.enlace} onClick={() => quitar(f.id)} className="mt-1 inline-block font-semibold underline underline-offset-4">
                   Ver
                 </Link>
               )}
             </div>
-            <button type="button" onClick={() => quitar(f.id)} className="-m-2 p-2 text-slate-500" aria-label="Cerrar aviso">
+            <button type="button" onClick={() => quitar(f.id)} className="-m-2 grid h-10 w-10 place-items-center text-inverso-tenue" aria-label="Cerrar aviso">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -138,4 +142,9 @@ export function useAvisos(fn) {
 // Hook: muestra un aviso flotante propio (por ejemplo, «Evento publicado»).
 export function useMostrarAviso() {
   return useContext(Contexto)?.mostrar || (() => {})
+}
+
+// Hook: si el aviso en vivo (WebSocket) está conectado.
+export function useConectado() {
+  return useContext(Contexto)?.conectado || false
 }
