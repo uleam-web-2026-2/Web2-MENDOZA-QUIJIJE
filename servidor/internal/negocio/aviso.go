@@ -8,6 +8,9 @@ type Aviso struct {
 	ID       uint   `json:"id"`
 	Estado   string `json:"estado"`
 	EventoID uint   `json:"evento_id,omitempty"` // reto: a qué evento se inscribieron
+	// Hito 3 · pagos: por qué se rechazó un pago con tarjeta, o por qué se
+	// cobró sin confirmar (sin cupos).
+	Motivo string `json:"motivo,omitempty"`
 }
 
 // Avisador es lo que el servicio necesita para avisar. El servicio no

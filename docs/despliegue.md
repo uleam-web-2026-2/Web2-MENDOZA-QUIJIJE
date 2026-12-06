@@ -88,3 +88,33 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\servidor\scripts\migrar-ne
 
 Mientras no se migre, las rutas que ya existían siguen funcionando; solo las
 nuevas (`POST /registro`) responden 500.
+
+## Pagos: la segunda base y el segundo servicio (hito 3)
+1. **Neon:** en el mismo proyecto, la base `pagos` (Databases › New database, dueño
+   `neondb_owner`). Los usuarios `pagos_cola` y `pagos_app` **no** se crean en la pantalla
+   Roles: Neon hace miembros de `neon_superuser` a los roles de la consola, y con eso podrían
+   leer las tablas de la API. Los crea el script con SQL, con los permisos justos.
+2. **El script** (`servidor/scripts/migrar-neon.ps1`) pide la cadena de `neondb_owner` y, para
+   `eventosports_api`, `pagos_cola` y `pagos_app`, la URL que ya tiene Render (para conservar su
+   clave) o Enter (clave nueva). Migra las dos bases y copia al portapapeles, una por una, las
+   URL nuevas que hay que pegar en Render.
+3. **Render:** New › Web Service, el mismo repositorio, rama `despliegue`.
+
+| Campo | Valor |
+| --- | --- |
+| Name | `eventosports-pagos` |
+| Root Directory | `pagos` |
+| Runtime / Region / Plan | Go · Virginia (US East, como Neon) · Free |
+| Build Command | `go build -tags netgo -ldflags '-s -w' -o app .` |
+| Start Command | `./app` |
+| Health Check Path | `/salud` |
+| `DATABASE_URL` | la base `pagos` con `pagos_app` (la da el script) |
+| `COLA_URL` | la base `neondb` con `pagos_cola` (la da el script) |
+
+No se pone `PORT`: lo pone Render. Pagos no tiene `JWT_SECRET` ni la `DATABASE_URL` de la API.
+
+Render duerme el servicio gratuito tras 15 minutos sin peticiones HTTP, y un pagos dormido no
+revisa la cola: lo pendiente se cobra cuando despierta (eso es la resiliencia, no un error).
+Antes de una demostración se abre `https://eventosports-pagos.onrender.com/salud` y se espera el
+`{"estado":"ok"}`. No se usa un servicio que lo despierte cada pocos minutos: las 750 horas del
+mes son de toda la cuenta.

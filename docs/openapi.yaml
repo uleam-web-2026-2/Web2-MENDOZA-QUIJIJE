@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: EventoSports API
   version: 0.3.0
-  description: 'EventoSports - Hito 2: API organizada en capas con PostgreSQL y JWT. Incluye las rutas del hito 1, consulta individual de Inscripcion y planes de perfiles, sedes y pagos. Las operaciones con summary terminado en (plan) no estan implementadas; no son parte del recorrido en vivo.'
+  description: 'EventoSports - Hito 3: eventos deportivos en Manabi con inscripcion, pago por transferencia o con tarjeta de prueba, registro con el origen del embudo y avisos por WebSocket (GET /ws?token=...). El pago con tarjeta no llama al microservicio de pagos: deja el mensaje cobro_pedido en la cola (tabla cola_mensajes) y responde 202; el resultado llega con cobro_resuelto. Todas las rutas estan implementadas.'
   contact:
     name: Sebastian Mendoza y Evelin Quijije
 servers:
@@ -22,7 +22,9 @@ tags:
   - name: Sedes
     description: Lugares donde se juegan los eventos
   - name: Pagos
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Pago con tarjeta de prueba, procesado por el microservicio de pagos a traves de la cola
+  - name: Salud
+    description: Para Render y el programa de revision
 paths:
   /eventos:
     get:
@@ -359,20 +361,81 @@ paths:
           $ref: '#/components/responses/Error403'
         '500':
           $ref: '#/components/responses/Error500'
-  /inscripciones/{id}/pagos:
+  /inscripciones/{id}/pago:
     parameters:
       - name: id
         in: path
-        description: Identificador del recurso
+        description: Identificador de la inscripcion
         required: true
         schema:
           type: integer
           minimum: 1
-    get:
-      operationId: listarPagos
-      summary: Lista el historial de comprobantes (plan)
+    post:
+      operationId: pagarConTarjeta
+      summary: Pide el cobro con tarjeta de prueba; queda pendiente
+      description: 'Solo el jugador dueño de una inscripcion reservada de un evento con precio. Solo se aceptan las tarjetas de prueba 4242 4242 4242 4242 (se aprueba) y 4000 0000 0000 0002 (se rechaza); nunca se cobra dinero real. La API guarda la solicitud y deja cobro_pedido en la cola en una transaccion y responde 202 sin esperar a pagos. Si pagos esta apagado, el pago sigue pendiente y se cobra solo cuando vuelve. Aprobado, la inscripcion pasa a confirmada (su estado de pagado) y llega el aviso pago_aprobado; rechazado, sigue reservada y se puede volver a pagar.'
       tags:
         - Pagos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagoTarjeta'
+            example:
+              tarjeta: 4242 4242 4242 4242
+              cupon: BIENVENIDA10
+      responses:
+        '202':
+          description: El pago quedo pendiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudPago'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      operationId: verPagoConTarjeta
+      summary: El ultimo pago con tarjeta de la inscripcion
+      description: Para el jugador dueño y el organizador del evento. Sirve si el aviso del WebSocket no llego.
+      tags:
+        - Pagos
+      responses:
+        '200':
+          description: El pago, con su estado (pendiente, aprobado o rechazado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudPago'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /inscripciones:
+    get:
+      operationId: misInscripciones
+      summary: Las inscripciones del jugador de la sesion, con su evento
+      description: Solo jugador; de la mas nueva a la mas vieja. El organizador recibe 403.
+      tags:
+        - Inscripciones
       responses:
         '200':
           description: Operacion realizada
@@ -381,49 +444,44 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Pago'
-        '400':
-          $ref: '#/components/responses/Error400'
+                  $ref: '#/components/schemas/MiInscripcion'
         '401':
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '422':
-          $ref: '#/components/responses/Error422'
         '500':
           $ref: '#/components/responses/Error500'
-    post:
-      operationId: crearPago
-      summary: Registra un comprobante independiente (plan)
+  /salud:
+    get:
+      operationId: salud
+      summary: Responde 200 si la API esta arriba y la base contesta
       tags:
-        - Pagos
+        - Salud
+      security: []
       responses:
-        '201':
-          description: Operacion realizada
+        '200':
+          description: Arriba
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Pago'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '500':
-          $ref: '#/components/responses/Error500'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PagoNuevo'
+                type: object
+                properties:
+                  estado:
+                    type: string
+                required:
+                  - estado
+        '405':
+          description: Metodo no permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: La base no contesta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     sesion:
@@ -756,17 +814,88 @@ components:
         - rol
         - origen
         - token
-    PagoNuevo:
+    PagoTarjeta:
       type: object
-      required:
-        - banco
-        - referencia
       properties:
-        banco:
+        tarjeta:
           type: string
-        referencia:
+          description: Una de las dos tarjetas de prueba, con o sin espacios
+        cupon:
           type: string
-      description: El monto se obtiene del evento relacionado con la inscripcion.
+          description: Opcional; lo aplica el microservicio de pagos (BIENVENIDA10 descuenta 10 %, una vez por jugador)
+      required:
+        - tarjeta
+    SolicitudPago:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        inscripcion_id:
+          type: integer
+          minimum: 1
+        monto:
+          type: integer
+          description: Centavos (250 = 2,50 USD)
+        cupon:
+          type: string
+        monto_cobrado:
+          type: integer
+          description: Centavos cobrados, con el cupon; 0 mientras esta pendiente o si se rechazo
+        tarjeta_final:
+          type: string
+          description: Solo los 4 ultimos digitos
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - aprobado
+            - rechazado
+        motivo:
+          type: string
+        creado:
+          type: string
+          format: date-time
+        resuelto:
+          type: string
+          format: date-time
+      required:
+        - id
+        - inscripcion_id
+        - monto
+        - cupon
+        - monto_cobrado
+        - tarjeta_final
+        - estado
+        - motivo
+        - creado
+    MiInscripcion:
+      allOf:
+        - $ref: '#/components/schemas/Inscripcion'
+        - type: object
+          properties:
+            evento:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                deporte:
+                  type: string
+                inicio:
+                  type: string
+                  format: date-time
+                precio:
+                  type: number
+              required:
+                - id
+                - titulo
+                - deporte
+                - inicio
+                - precio
+          required:
+            - evento
   responses:
     Error400:
       description: ID o JSON mal formado

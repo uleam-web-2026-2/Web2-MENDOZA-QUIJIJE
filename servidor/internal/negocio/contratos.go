@@ -104,6 +104,10 @@ type Operacion interface {
 	UltimoPago(uint) (modelo.Pago, error)
 	VerificarPago(uint) error
 	GuardarEstado(modelo.Inscripcion) error
+	// SolicitudesActivas cuenta los pagos con tarjeta pendientes o aprobados
+	// de la inscripción (hito 3): con uno en curso no se registra una
+	// transferencia, y no se paga dos veces.
+	SolicitudesActivas(inscripcionID uint) (int64, error)
 }
 type Almacen interface {
 	ConContexto(context.Context) Consulta
@@ -113,6 +117,7 @@ type Servicio struct {
 	Almacen Almacen
 	Ahora   func() time.Time
 	avisos  Avisador // si es nil, el servicio no avisa (taller 13)
+	cobros  Cobros   // pagos con tarjeta (hito 3); lo conecta CobrarCon
 }
 
 // AvisarCon conecta los avisos. Sin llamarla, el servicio funciona igual,

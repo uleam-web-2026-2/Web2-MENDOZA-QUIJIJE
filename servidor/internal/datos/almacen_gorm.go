@@ -3,11 +3,13 @@ package datos
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"eventosports/internal/modelo"
 	"eventosports/internal/negocio"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"time"
 )
 
 type AlmacenGORM struct{ DB *gorm.DB }
@@ -120,6 +122,57 @@ func (q *consulta) CrearInscripcion(v *modelo.Inscripcion) error {
 func (q *consulta) CrearPago(v *modelo.Pago) error { return normalizar(q.db.Create(v).Error) }
 func (q *consulta) VerificarPago(id uint) error {
 	return normalizar(q.db.Model(&modelo.Pago{}).Where("id = ?", id).Update("verificado", true).Error)
+}
+
+// Hito 3 · pagos con tarjeta. TransaccionCobro y UltimaSolicitud hacen de
+// AlmacenGORM un negocio.Cobros; consulta cumple negocio.OperacionCobro.
+var _ negocio.Cobros = (*AlmacenGORM)(nil)
+var _ negocio.OperacionCobro = (*consulta)(nil)
+
+func (a *AlmacenGORM) TransaccionCobro(ctx context.Context, f func(negocio.OperacionCobro) error) error {
+	return normalizar(a.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return f(&consulta{tx}) }))
+}
+func (a *AlmacenGORM) UltimaSolicitud(ctx context.Context, inscripcion uint) (modelo.SolicitudPago, error) {
+	var v modelo.SolicitudPago
+	err := a.DB.WithContext(ctx).Where("inscripcion_id = ?", inscripcion).Order("id DESC").First(&v).Error
+	return v, normalizar(err)
+}
+func (q *consulta) SolicitudesActivas(inscripcion uint) (int64, error) {
+	var n int64
+	err := q.db.Model(&modelo.SolicitudPago{}).Where("inscripcion_id = ? AND estado IN ?", inscripcion, []string{negocio.PagoPendiente, negocio.PagoAprobado}).Count(&n).Error
+	return n, normalizar(err)
+}
+
+// PedirCobro guarda la solicitud y el mensaje en UNA transacción (la de
+// TransaccionCobro): o quedan los dos, o ninguno. Si quedara solo la
+// solicitud, nadie la cobraría; si quedara solo el mensaje, pagos cobraría
+// algo que la API no conoce. Esta línea es la respuesta a «¿dónde deja la
+// API el mensaje de cobro?»: un INSERT en la cola, no una llamada HTTP.
+func (q *consulta) PedirCobro(s *modelo.SolicitudPago, m negocio.PedidoCobro) error {
+	cuerpo, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	if err := q.db.Create(s).Error; err != nil {
+		return err
+	}
+	return q.db.Exec("INSERT INTO cola_mensajes (tema, cuerpo) VALUES (?, ?::jsonb)", negocio.TemaCobroPedido, string(cuerpo)).Error
+}
+func (q *consulta) SolicitudBloqueada(clave string) (modelo.SolicitudPago, error) {
+	var v modelo.SolicitudPago
+	err := q.db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("clave = ?", clave).First(&v).Error
+	return v, normalizar(err)
+}
+
+// ResolverSolicitud solo cambia la fila si seguía pendiente: el mensaje
+// repetido no la encuentra, y RowsAffected dice si cambió algo.
+func (q *consulta) ResolverSolicitud(s modelo.SolicitudPago) (bool, error) {
+	r := q.db.Model(&modelo.SolicitudPago{}).Where("clave = ? AND estado = ?", s.Clave, negocio.PagoPendiente).
+		Updates(map[string]any{"estado": s.Estado, "monto_cobrado": s.MontoCobrado, "motivo": s.Motivo, "resuelto": s.Resuelto})
+	return r.RowsAffected == 1, normalizar(r.Error)
+}
+func (q *consulta) CompletarEmbudo(usuario uint, cuando time.Time) error {
+	return normalizar(q.db.Model(&modelo.Embudo{}).Where("usuario_id = ? AND completo_con_cupon IS NULL", usuario).Update("completo_con_cupon", cuando).Error)
 }
 func (q *consulta) GuardarEstado(v modelo.Inscripcion) error {
 	return normalizar(q.db.Model(&v).Update("estado", v.Estado).Error)

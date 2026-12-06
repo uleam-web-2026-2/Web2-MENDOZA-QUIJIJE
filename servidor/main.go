@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"eventosports/internal/cola"
 	"eventosports/internal/configuracion"
 	"eventosports/internal/datos"
 	"eventosports/internal/eventosports"
@@ -76,6 +78,12 @@ func main() {
 	// GET /ws queda en Rutas, fuera del guardia (el token va en la dirección).
 	avisos := eventosports.NuevosAvisos(tokens, c.Origenes)
 	servicio.AvisarCon(avisos)
+	// Hito 3 · pagos: el servicio deja cobro_pedido en la cola (en la misma
+	// transacción que la solicitud) y aquí se escucha cobro_resuelto cada
+	// 2 s. Ninguna llamada HTTP a pagos: si pagos está caído, el pago queda
+	// pendiente y la API sigue respondiendo.
+	servicio.CobrarCon(&datos.AlmacenGORM{DB: db})
+	go cola.Escuchar(context.Background(), sqlDB, negocio.TemaCobroResuelto, 2*time.Second, eventosports.AtenderCobros(servicio))
 	// Login: 5 intentos por minuto por IP; el sexto recibe 429 con Retry-After.
 	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)
 	// Registro: 20 cuentas por hora por IP. Alcanza para varias personas

@@ -228,6 +228,15 @@ func (s *Servicio) CambiarEstado(ctx context.Context, id uint, c CambioEstado, a
 			return err
 		}
 		if i.Estado == "reservada" && c.Estado == "pago_por_verificar" {
+			// Hito 3: si ya pagó con tarjeta (o el cobro está en curso), no
+			// se registra además una transferencia.
+			activas, err := tx.SolicitudesActivas(i.ID)
+			if err != nil {
+				return err
+			}
+			if activas > 0 {
+				return rechazar(Conflicto, "esta inscripción ya tiene un pago con tarjeta pendiente o aprobado")
+			}
 			p := modelo.Pago{InscripcionID: i.ID, Monto: e.Precio, Banco: c.Banco, Referencia: c.Referencia, Creado: ahora}
 			if err := tx.CrearPago(&p); err != nil {
 				return err

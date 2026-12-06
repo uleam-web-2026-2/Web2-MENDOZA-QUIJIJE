@@ -64,6 +64,7 @@ func (m *memoria) Sedes() ([]modelo.Sede, error) {
 	}
 	return v, nil
 }
+func (m *memoria) SolicitudesActivas(uint) (int64, error) { return 0, nil }
 func (m *memoria) Usuario(id uint) (modelo.Usuario, error) {
 	u, ok := m.usuarios[id]
 	if !ok {

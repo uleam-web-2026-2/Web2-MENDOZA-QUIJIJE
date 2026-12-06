@@ -24,18 +24,39 @@ var permisosAPI = []struct{ tabla, permisos string }{
 	// Hito 3 · embudo: la fila nace en el registro; después solo se anota
 	// cuándo completó la operación con el cupón.
 	{"embudo", "SELECT, INSERT, UPDATE (completo_con_cupon)"},
+	// Hito 3 · pagos: la solicitud solo cambia al llegar cobro_resuelto.
+	{"solicitudes_pago", "SELECT, INSERT, UPDATE (estado, monto_cobrado, motivo, resuelto)"},
+	// La cola: la API publica cobro_pedido y marca procesado cobro_resuelto.
+	{"cola_mensajes", "SELECT, INSERT, UPDATE (procesado_en)"},
 }
 
 // Las tablas en las que la API inserta toman el id de una secuencia, que es
 // otro objeto de la base y tiene su propio permiso.
-var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq"}
+var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq", "solicitudes_pago_id_seq", "cola_mensajes_id_seq"}
+
+// Hito 3 · pagos entra a la base de la API solo para la cola, con su propio
+// usuario: lee y publica mensajes, y nada más (ni cuentas, ni inscripciones).
+var permisosCola = []struct{ tabla, permisos string }{
+	{"cola_mensajes", "SELECT, INSERT, UPDATE (procesado_en)"},
+}
+var secuenciasCola = []string{"cola_mensajes_id_seq"}
 
 // PrepararUsuarioAPI crea (o actualiza) el usuario de la API sin
 // superusuario y le deja exactamente los permisos de permisosAPI. La corre
 // el dueño de las tablas en go run . -migrar, después de Migrar.
 func PrepararUsuarioAPI(db *gorm.DB, usuario, clave string) error {
+	return prepararUsuario(db, usuario, clave, permisosAPI, secuenciasAPI)
+}
+
+// PrepararUsuarioCola hace lo mismo con el usuario con el que pagos entra a
+// la cola (pagos_cola): solo cola_mensajes y su secuencia.
+func PrepararUsuarioCola(db *gorm.DB, usuario, clave string) error {
+	return prepararUsuario(db, usuario, clave, permisosCola, secuenciasCola)
+}
+
+func prepararUsuario(db *gorm.DB, usuario, clave string, permisos []struct{ tabla, permisos string }, secuencias []string) error {
 	if usuario == "" || clave == "" {
-		return errors.New("falta el usuario o la clave de la API")
+		return errors.New("falta el usuario o la clave")
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		var existe bool
@@ -70,12 +91,12 @@ func PrepararUsuarioAPI(db *gorm.DB, usuario, clave string) error {
 				return err
 			}
 		}
-		for _, p := range permisosAPI {
+		for _, p := range permisos {
 			if err := ordenConFormato(tx, "SELECT format('GRANT %s ON TABLE %I TO %I', ?::text, ?::text, ?::text)", p.permisos, p.tabla, usuario); err != nil {
 				return err
 			}
 		}
-		for _, s := range secuenciasAPI {
+		for _, s := range secuencias {
 			if err := ordenConFormato(tx, "SELECT format('GRANT USAGE ON SEQUENCE %I TO %I', ?::text, ?::text)", s, usuario); err != nil {
 				return err
 			}

@@ -15,7 +15,10 @@ type Config struct {
 	CabeceraIP string
 	// Migracion es la conexión del dueño de las tablas; solo la usa go run . -migrar.
 	Migracion string
-	Demo      bool
+	// MigracionCola es la conexión con la que pagos entra a la cola
+	// (pagos_cola); solo la usa -migrar, para crear ese usuario con sus permisos.
+	MigracionCola string
+	Demo          bool
 }
 
 func Leer() (Config, error) {
@@ -42,13 +45,14 @@ func Leer() (Config, error) {
 	}
 
 	c := Config{
-		Puerto:     puerto,
-		Base:       os.Getenv("DATABASE_URL"),
-		Secreto:    os.Getenv("JWT_SECRET"),
-		Origenes:   origenesLista,
-		CabeceraIP: os.Getenv("CABECERA_IP"),
-		Migracion:  os.Getenv("MIGRACION_DATABASE_URL"),
-		Demo:       os.Getenv("DEMO_SEED") == "true",
+		Puerto:        puerto,
+		Base:          os.Getenv("DATABASE_URL"),
+		Secreto:       os.Getenv("JWT_SECRET"),
+		Origenes:      origenesLista,
+		CabeceraIP:    os.Getenv("CABECERA_IP"),
+		Migracion:     os.Getenv("MIGRACION_DATABASE_URL"),
+		MigracionCola: os.Getenv("MIGRACION_COLA_URL"),
+		Demo:          os.Getenv("DEMO_SEED") == "true",
 	}
 	if c.Base == "" {
 		return c, errors.New("falta DATABASE_URL")

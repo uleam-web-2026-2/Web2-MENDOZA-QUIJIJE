@@ -73,6 +73,27 @@ type Pago struct {
 	Inscripcion   Inscripcion `gorm:"foreignKey:InscripcionID" json:"-"`
 }
 
+// SolicitudPago es lo que la API recuerda de cada cobro con tarjeta que le
+// pidió a pagos (hito 3). Pagos nunca lee esta tabla: recibe el pedido por
+// la cola y contesta por la cola. Clave es la clave de idempotencia que viaja
+// en los dos mensajes. Los montos van en centavos (250 = 2,50 USD).
+type SolicitudPago struct {
+	ID            uint        `gorm:"primaryKey" json:"id"`
+	InscripcionID uint        `gorm:"not null;index" json:"inscripcion_id"`
+	Clave         string      `gorm:"not null;uniqueIndex" json:"-"`
+	Monto         int         `gorm:"not null" json:"monto"`
+	Cupon         string      `gorm:"not null;default:''" json:"cupon"`
+	MontoCobrado  int         `gorm:"not null;default:0" json:"monto_cobrado"`
+	TarjetaFinal  string      `gorm:"not null" json:"tarjeta_final"`            // solo los 4 últimos dígitos
+	Estado        string      `gorm:"not null;default:pendiente" json:"estado"` // pendiente | aprobado | rechazado
+	Motivo        string      `gorm:"not null;default:''" json:"motivo"`
+	Creado        time.Time   `gorm:"autoCreateTime" json:"creado"`
+	Resuelto      *time.Time  `json:"resuelto,omitempty"`
+	Inscripcion   Inscripcion `gorm:"foreignKey:InscripcionID" json:"-"`
+}
+
+func (SolicitudPago) TableName() string { return "solicitudes_pago" }
+
 func (Usuario) TableName() string     { return "usuarios" }
 func (Sede) TableName() string        { return "sedes" }
 func (Evento) TableName() string      { return "eventos" }

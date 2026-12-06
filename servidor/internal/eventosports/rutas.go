@@ -54,6 +54,10 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 		// Ambos roles pueden entrar; la transicion y la propiedad deciden el permiso.
 		r.Patch("/inscripciones/{id}/estado", m.cambiarEstado)
 		r.Get("/inscripciones/{id}", m.verInscripcion)
+		// Hito 3 · pago con tarjeta: lo pide el jugador dueño (202, queda
+		// pendiente en la cola); el estado lo ven él y el organizador.
+		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/inscripciones/{id}/pago", m.pagar)
+		r.Get("/inscripciones/{id}/pago", m.verPago)
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { responderError(w, 404, "ruta no encontrada") })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) { responderError(w, 405, "metodo no permitido") })
