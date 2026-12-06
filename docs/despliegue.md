@@ -48,7 +48,7 @@ atributos en `pg_roles`. La prueba `TestPrepararUsuarioAPIDosVeces` lo cubre.
 | --- | --- |
 | `DATABASE_URL` | cadena de `eventosports_api` con `sslmode=require` (la deja el script) |
 | `JWT_SECRET` | generada con el botón Generate de Render |
-| `ORIGENES_PERMITIDOS` | `http://localhost:5173` (después, el dominio del cliente) |
+| `ORIGENES_PERMITIDOS` | `http://localhost:5173,https://eventosports-web.onrender.com` (sin espacios ni `/` al final) |
 | `CABECERA_IP` | `CF-Connecting-IP` (la reescribe Cloudflare; el cliente no puede falsificarla) |
 
 No se ponen `PORT` ni `PUERTO` (Render pone `PORT` y la API la lee), ni
@@ -166,3 +166,20 @@ revisa la cola: lo pendiente se cobra cuando despierta (eso es la resiliencia, n
 Antes de una demostración se abre `https://eventosports-pagos.onrender.com/salud` y se espera el
 `{"estado":"ok"}`. No se usa un servicio que lo despierte cada pocos minutos: las 750 horas del
 mes son de toda la cuenta.
+
+## Cliente web (Render - Static Site, hito 3)
+- **URL:** https://eventosports-web.onrender.com
+- **Rama:** `despliegue` · **Root Directory:** `cliente`
+- **Build Command:** `npm ci && npm run build` · **Publish Directory:** `dist`
+- **Variables de entorno:** `VITE_API_URL=https://eventosports.onrender.com` y `NODE_VERSION=22`
+  (Vite 8 pide Node 20.19 o más).
+- **Redirects/Rewrites:** Source `/*`, Destination `/index.html`, Action **Rewrite**. Sin la
+  regla, abrir o recargar `/mis-inscripciones` da 404, porque esas rutas las resuelve React.
+- En la API, `ORIGENES_PERMITIDOS` lleva la dirección del sitio: CORS y el WebSocket usan la
+  misma lista.
+
+**Comprobación (6-dic-2026, 16:30):** `/`, `/mis-inscripciones`, `/eventos/1`, `/privacidad.html`,
+`/og.png` y `/fuentes/geist.woff2` responden 200. El `OPTIONS /eventos` con
+`Origin: https://eventosports-web.onrender.com` devuelve ese mismo origen en
+`Access-Control-Allow-Origin`, y `http://localhost:5173` sigue permitido. En el navegador cargan
+los eventos publicados y `?ref=instagram` muestra el cupón y guarda la llegada.

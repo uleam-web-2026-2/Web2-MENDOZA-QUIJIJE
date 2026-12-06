@@ -12,7 +12,7 @@ Las personas llegan desde una publicación en una red social: con un enlace web 
 
 ## Cómo correrlo
 
-Necesita Node.js 20 o más.
+Necesita Node.js 20.19 o más (lo pide Vite 8).
 
 ```bash
 cd cliente
@@ -34,7 +34,7 @@ Static Site, conectado a este repositorio, rama `despliegue`:
 | Root Directory | `cliente` |
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
-| Variable de entorno | `VITE_API_URL=https://eventosports.onrender.com` |
+| Variables de entorno | `VITE_API_URL=https://eventosports.onrender.com` y `NODE_VERSION=22` |
 | Redirects/Rewrites | Source `/*`, Destination `/index.html`, Action **Rewrite** |
 
 Después, en el servicio de la API, `ORIGENES_PERMITIDOS` lleva la dirección del cliente separada por coma de `http://localhost:5173`. Sin eso, CORS y el WebSocket rechazan al cliente publicado.
