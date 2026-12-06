@@ -10,6 +10,7 @@ import (
 	"eventosports/internal/herramientas"
 	"eventosports/internal/modelos"
 	"eventosports/internal/negocio"
+	"eventosports/internal/reportes"
 	"eventosports/internal/sesion"
 	"flag"
 	"github.com/go-chi/chi/v5"
@@ -99,7 +100,7 @@ func main() {
 		log.Fatal("configuración: ", err)
 	}
 	ayudante := asistente.Nuevo(modelo, c.TiempoIA)
-	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, LimiteRegistro: limiteRegistro, Avisos: avisos, Vivo: sqlDB.PingContext, Asistente: ayudante, LimiteIA: c.LimiteIA}).Rutas(r, tokens)
+	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, LimiteRegistro: limiteRegistro, Avisos: avisos, Vivo: sqlDB.PingContext, Asistente: ayudante, LimiteIA: c.LimiteIA, Reportes: reportes.Manejador(servicio)}).Rutas(r, tokens)
 	// Hito 3 · MCP: otra puerta al mismo servicio, con el mismo token. Va en
 	// el mismo programa que la API, así lo que hace la IA dispara el mismo
 	// aviso por WebSocket; y fuera del grupo de Autenticar, porque su guardia

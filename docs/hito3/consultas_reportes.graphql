@@ -1,0 +1,36 @@
+# Hito 3 · las consultas de la pantalla «Reportes» del organizador.
+# El cliente las manda con POST /graphql, cuerpo {"query": "..."} y la
+# cabecera Authorization: Bearer <token del organizador>. El esquema está en
+# docs/esquema.graphql. Cuando exista cliente/, estos textos van allí.
+
+# 1. Resumen: cuántas inscripciones hay en cada estado (todos sus eventos).
+query InscripcionesPorEstado {
+  inscripcionesPorEstado {
+    estado
+    cantidad
+  }
+}
+
+# 2. Sus eventos más pedidos, con la ocupación y el detalle por estado.
+query EventosMasPedidos($limite: Int = 5) {
+  eventosMasPedidos(limite: $limite) {
+    id
+    titulo
+    deporte
+    inicio
+    cupos
+    inscritos
+    confirmadas
+    ocupacion
+    porEstado {
+      estado
+      cantidad
+    }
+  }
+}
+
+# 3. La que tiene que fallar (para la hoja): anidada a propósito con la
+#    introspección, profundidad 10 > 8. Responde errors y data null.
+query DemasiadoProfunda {
+  __schema { types { fields { type { ofType { ofType { ofType { ofType { ofType { name } } } } } } } } }
+}

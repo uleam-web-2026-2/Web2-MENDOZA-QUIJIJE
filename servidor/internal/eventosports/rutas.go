@@ -62,6 +62,11 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 		if m.Asistente != nil {
 			r.With(limitePorUsuario(m.LimiteIA)).Post("/eventos/interpretar", m.interpretar)
 		}
+		// Hito 3 · reportes por GraphQL: solo organizador (sin token 401,
+		// jugador 403); el resto de la API sigue siendo REST.
+		if m.Reportes != nil {
+			r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/graphql", m.Reportes.ServeHTTP)
+		}
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { responderError(w, 404, "ruta no encontrada") })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) { responderError(w, 405, "metodo no permitido") })

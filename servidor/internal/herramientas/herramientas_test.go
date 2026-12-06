@@ -57,6 +57,9 @@ func (m *memoria) Sede(id uint) (modelo.Sede, error) {
 	}
 	return s, nil
 }
+// Los reportes del organizador van por GraphQL, no por MCP: aquí no se usan.
+func (m *memoria) InscripcionesPorEstado(uint) ([]negocio.ConteoEstado, error) { return nil, nil }
+func (m *memoria) EventosMasPedidos(uint, int) ([]negocio.EventoPedido, error) { return nil, nil }
 func (m *memoria) Sedes() ([]modelo.Sede, error) {
 	var v []modelo.Sede
 	for _, s := range m.sedes {

@@ -65,6 +65,76 @@ func (q *consulta) Sedes() ([]modelo.Sede, error) {
 	err := q.db.Order("ciudad").Order("nombre").Find(&v).Error
 	return v, normalizar(err)
 }
+
+// Hito 3 · reportes del organizador. Solo sus eventos (organizador_id = ?),
+// con el constructor de GORM: ningún texto del cliente se pega al SQL.
+func (q *consulta) InscripcionesPorEstado(organizadorID uint) ([]negocio.ConteoEstado, error) {
+	var v []negocio.ConteoEstado
+	err := q.db.Table("inscripciones AS i").
+		Select("i.estado AS estado, count(*) AS cantidad").
+		Joins("JOIN eventos AS e ON e.id = i.evento_id").
+		Where("e.organizador_id = ?", organizadorID).
+		Group("i.estado").Order("i.estado").
+		Scan(&v).Error
+	return v, normalizar(err)
+}
+
+func (q *consulta) EventosMasPedidos(organizadorID uint, limite int) ([]negocio.EventoPedido, error) {
+	var filasEvento []struct {
+		ID          uint
+		Titulo      string
+		Deporte     string
+		Inicio      time.Time
+		Cupos       int
+		Inscritos   int
+		Confirmadas int
+	}
+	err := q.db.Table("eventos AS e").
+		Select("e.id, e.titulo, e.deporte, e.inicio, e.cupos, "+
+			"count(i.id) FILTER (WHERE i.estado <> 'cancelada') AS inscritos, "+
+			"count(i.id) FILTER (WHERE i.estado = 'confirmada') AS confirmadas").
+		Joins("LEFT JOIN inscripciones AS i ON i.evento_id = e.id").
+		Where("e.organizador_id = ?", organizadorID).
+		Group("e.id").Order("inscritos DESC").Order("e.inicio").Limit(limite).
+		Scan(&filasEvento).Error
+	if err != nil || len(filasEvento) == 0 {
+		return nil, normalizar(err)
+	}
+	v := make([]negocio.EventoPedido, len(filasEvento))
+	for i, f := range filasEvento {
+		v[i] = negocio.EventoPedido{ID: f.ID, Titulo: f.Titulo, Deporte: f.Deporte, Inicio: f.Inicio, Cupos: f.Cupos, Inscritos: f.Inscritos, Confirmadas: f.Confirmadas}
+	}
+	// El detalle por estado de esos eventos, en UNA consulta (no una por evento).
+	ids := make([]uint, len(v))
+	for i, e := range v {
+		ids[i] = e.ID
+	}
+	var filas []struct {
+		EventoID uint
+		Estado   string
+		Cantidad int
+	}
+	err = q.db.Table("inscripciones").
+		Select("evento_id, estado, count(*) AS cantidad").
+		Where("evento_id IN ?", ids).
+		Group("evento_id, estado").Order("estado").
+		Scan(&filas).Error
+	if err != nil {
+		return nil, normalizar(err)
+	}
+	porEvento := map[uint][]negocio.ConteoEstado{}
+	for _, f := range filas {
+		porEvento[f.EventoID] = append(porEvento[f.EventoID], negocio.ConteoEstado{Estado: f.Estado, Cantidad: f.Cantidad})
+	}
+	for i := range v {
+		v[i].PorEstado = porEvento[v[i].ID]
+		if v[i].PorEstado == nil {
+			v[i].PorEstado = []negocio.ConteoEstado{}
+		}
+	}
+	return v, nil
+}
+
 func (q *consulta) Usuario(id uint) (modelo.Usuario, error) {
 	var v modelo.Usuario
 	err := q.db.First(&v, id).Error

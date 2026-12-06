@@ -32,6 +32,8 @@ type Manejador struct {
 	// son sus usos por usuario y por hora. Si Asistente es nil, la ruta no existe.
 	Asistente *asistente.Asistente
 	LimiteIA  int
+	// Hito 3 · reportes: POST /graphql (paquete reportes). Si es nil, no existe.
+	Reportes http.Handler
 }
 
 func responder(w http.ResponseWriter, codigo int, cuerpo any) {

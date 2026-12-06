@@ -92,6 +92,9 @@ type Consulta interface {
 	UltimaInscripcion(uint, uint) (modelo.Inscripcion, error)
 	UltimoPago(uint) (modelo.Pago, error)
 	CrearEvento(*modelo.Evento) error
+	// Hito 3 · reportes del organizador (GraphQL): solo sus eventos.
+	InscripcionesPorEstado(organizadorID uint) ([]ConteoEstado, error)
+	EventosMasPedidos(organizadorID uint, limite int) ([]EventoPedido, error)
 }
 type Operacion interface {
 	Inscripcion(uint) (modelo.Inscripcion, error)

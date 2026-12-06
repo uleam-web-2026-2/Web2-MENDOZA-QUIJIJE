@@ -23,6 +23,8 @@ tags:
     description: Lugares donde se juegan los eventos
   - name: Pagos
     description: Pago con tarjeta de prueba, procesado por el microservicio de pagos a traves de la cola
+  - name: Reportes
+    description: Reportes del organizador por GraphQL (el esquema está en docs/esquema.graphql); el resto de la API es REST.
   - name: Salud
     description: Para Render y el programa de revision
 paths:
@@ -100,6 +102,57 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventoNuevo'
+  /graphql:
+    post:
+      operationId: reportesGraphQL
+      summary: Reportes del organizador por GraphQL; solo organizador
+      description: >-
+        El esquema está en docs/esquema.graphql: inscripcionesPorEstado y
+        eventosMasPedidos(limite). Cada reporte trae solo los eventos de quien consulta.
+        Profundidad máxima de una consulta: 8; una más profunda responde 200 con errors y
+        sin data.
+      tags:
+        - Reportes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                variables:
+                  type: object
+                  additionalProperties: true
+            example:
+              query: '{ inscripcionesPorEstado { estado cantidad } eventosMasPedidos(limite: 5) { id titulo cupos inscritos confirmadas ocupacion porEstado { estado cantidad } } }'
+      responses:
+        '200':
+          description: La respuesta de GraphQL (data, o errors sin data si la consulta se rechaza)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type:
+                      - object
+                      - 'null'
+                    additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
   /eventos/interpretar:
     post:
       operationId: interpretarFrase

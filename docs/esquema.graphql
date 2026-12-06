@@ -1,0 +1,38 @@
+# EventoSports · reportes del organizador (hito 3, apartado 4.4).
+# POST /graphql con el token de un organizador: sin token, 401; con el de un
+# jugador, 403. Cada reporte trae solo los eventos de quien consulta.
+# El resto de la API sigue siendo REST.
+# Profundidad máxima de una consulta: 8 (servidor/internal/reportes).
+# Copia exacta en docs/esquema.graphql (una prueba revisa que sean iguales).
+
+schema {
+  query: Query
+}
+
+type Query {
+  "Cuántas inscripciones hay en cada estado, sumando todos los eventos del organizador."
+  inscripcionesPorEstado: [ConteoEstado!]!
+  "Los eventos del organizador, del más pedido al menos (inscritos sin contar las canceladas). limite: de 1 a 20."
+  eventosMasPedidos(limite: Int = 5): [EventoPedido!]!
+}
+
+type ConteoEstado {
+  "reservada, pago_por_verificar, confirmada o cancelada"
+  estado: String!
+  cantidad: Int!
+}
+
+type EventoPedido {
+  id: ID!
+  titulo: String!
+  deporte: String!
+  "Fecha y hora de inicio, RFC 3339"
+  inicio: String!
+  cupos: Int!
+  "Inscripciones que no están canceladas"
+  inscritos: Int!
+  confirmadas: Int!
+  "inscritos / cupos (de 0 a 1)"
+  ocupacion: Float!
+  porEstado: [ConteoEstado!]!
+}
