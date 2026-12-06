@@ -57,6 +57,13 @@ func (m *memoria) Sede(id uint) (modelo.Sede, error) {
 	}
 	return s, nil
 }
+func (m *memoria) Sedes() ([]modelo.Sede, error) {
+	var v []modelo.Sede
+	for _, s := range m.sedes {
+		v = append(v, s)
+	}
+	return v, nil
+}
 func (m *memoria) Usuario(id uint) (modelo.Usuario, error) {
 	u, ok := m.usuarios[id]
 	if !ok {

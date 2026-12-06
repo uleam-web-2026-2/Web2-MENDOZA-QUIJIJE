@@ -29,6 +29,12 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 	} else {
 		r.Post("/login", m.Sesion.Login)
 	}
+	// Hito 3 · registro con el origen del embudo. Público y con su propio límite.
+	if m.LimiteRegistro != nil {
+		r.With(m.LimiteRegistro).Post("/registro", m.Sesion.Registrar)
+	} else {
+		r.Post("/registro", m.Sesion.Registrar)
+	}
 	// WebSocket de avisos: FUERA del grupo del guardia. Autenticar busca la
 	// cabecera Authorization, que el navegador no deja poner en un
 	// WebSocket; Conectar revisa el token de la dirección antes de Accept.
@@ -38,6 +44,9 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 	r.Group(func(r chi.Router) {
 		r.Use(tokens.Autenticar)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/eventos", m.crearEvento)
+		// Las sedes, para el selector de «Crear evento». El jugador ve la
+		// sede dentro de cada evento: no necesita la lista.
+		r.With(sesion.SoloRol(sesion.RolOrganizador)).Get("/sedes", m.listarSedes)
 		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/eventos/{id}/inscripciones", m.crearInscripcion)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Get("/eventos/{id}/inscripciones", m.listarInscripciones)
 		// Mis inscripciones: las del jugador del token, nunca las de otro.

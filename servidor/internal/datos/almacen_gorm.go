@@ -56,6 +56,13 @@ func (q *consulta) Sede(id uint) (modelo.Sede, error) {
 	err := q.db.First(&v, id).Error
 	return v, normalizar(err)
 }
+
+// Sedes ordenadas por ciudad y nombre, para el selector de «Crear evento».
+func (q *consulta) Sedes() ([]modelo.Sede, error) {
+	var v []modelo.Sede
+	err := q.db.Order("ciudad").Order("nombre").Find(&v).Error
+	return v, normalizar(err)
+}
 func (q *consulta) Usuario(id uint) (modelo.Usuario, error) {
 	var v modelo.Usuario
 	err := q.db.First(&v, id).Error

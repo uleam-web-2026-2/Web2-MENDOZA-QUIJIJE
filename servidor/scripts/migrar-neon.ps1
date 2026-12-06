@@ -10,8 +10,11 @@
 # Ninguna clave se escribe en pantalla, en un archivo ni en el historial.
 # Uso, desde la raíz del repositorio (Bypass vale solo para este proceso):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\servidor\scripts\migrar-neon.ps1
-# Se puede correr las veces que haga falta: no borra nada y cada vez le pone
-# una clave nueva a eventosports_api (hay que actualizarla en Render).
+# Se puede correr las veces que haga falta: no borra nada. Para volver a
+# migrar sin tocar Render (por ejemplo, cuando el código trae tablas nuevas),
+# pegue también la DATABASE_URL que hoy tiene Render: se conserva su clave.
+# Si presiona Enter, eventosports_api recibe una clave nueva y hay que
+# actualizarla en Render.
 $ErrorActionPreference = "Stop"
 $servidor = Split-Path $PSScriptRoot -Parent
 
@@ -36,13 +39,27 @@ if ($usuarioDueno -eq "eventosports_api") {
 $hostDirecto = $uri.Host.Replace("-pooler", "")
 $dueno = $cadena.Replace($uri.Host, $hostDirecto)
 
-# Clave nueva para eventosports_api: 32 caracteres al azar. La migracion se
-# la pone al rol con ALTER ROLE (internal/datos/permisos.go).
-$bytes = New-Object byte[] 16
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$claveAPI = ([BitConverter]::ToString($bytes)).Replace("-", "").ToLowerInvariant()
+# Clave de eventosports_api: la que ya tiene Render, si la pega, o una nueva
+# de 32 caracteres al azar. La migracion se la pone al rol con ALTER ROLE
+# (internal/datos/permisos.go).
+$seguroAPI = Read-Host "Pegue la DATABASE_URL que hoy tiene Render (eventosports_api) para conservar su clave, o Enter para crear una nueva; no se mostrara" -AsSecureString
+$actual = ([System.Net.NetworkCredential]::new("", $seguroAPI).Password).Trim()
+$claveNueva = ($actual -eq "")
+if ($claveNueva) {
+    $bytes = New-Object byte[] 16
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bytes)
+    $rng.Dispose()
+    $claveAPI = ([BitConverter]::ToString($bytes)).Replace("-", "").ToLowerInvariant()
+}
+else {
+    $uriAPI = [Uri]$actual
+    $partes = $uriAPI.UserInfo.Split(":", 2)
+    if ($partes[0] -ne "eventosports_api" -or $partes.Count -lt 2 -or $partes[1] -eq "") {
+        throw "Esa no es la DATABASE_URL de eventosports_api con su clave (copiela de Render, Environment)."
+    }
+    $claveAPI = [Uri]::UnescapeDataString($partes[1])
+}
 $api = "postgresql://eventosports_api:" + $claveAPI + "@" + $hostDirecto + $uri.AbsolutePath + $uri.Query
 
 Write-Host "Migrando en $hostDirecto, base $($uri.AbsolutePath.TrimStart('/')), con el dueno $usuarioDueno..."
@@ -66,7 +83,12 @@ finally {
     if ($quitarSecreto) { Remove-Item Env:JWT_SECRET -ErrorAction SilentlyContinue }
 }
 
-Set-Clipboard -Value $api
 Write-Host ""
-Write-Host "Listo. La DATABASE_URL de eventosports_api (con su clave nueva) quedo en el portapapeles."
-Write-Host "Peguela en Render, variable DATABASE_URL. No la guarde en ningun archivo del repositorio."
+if ($claveNueva) {
+    Set-Clipboard -Value $api
+    Write-Host "Listo. La DATABASE_URL de eventosports_api (con su clave nueva) quedo en el portapapeles."
+    Write-Host "Peguela en Render, variable DATABASE_URL. No la guarde en ningun archivo del repositorio."
+}
+else {
+    Write-Host "Listo. eventosports_api conserva su clave: Render no necesita cambios."
+}

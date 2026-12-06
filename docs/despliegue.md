@@ -64,7 +64,7 @@ primera petición después tarda cerca de un minuto en despertarlo.
 | `GET /eventos` | 200, con los 2 eventos de ejemplo (fútbol y pádel en Cancha El Palmar, Manta) |
 | `POST /login` `{"usuario":"luis",...}` | 200 con token (organizador) |
 | `POST /login` `{"usuario":"ana",...}` | 200 con token (jugador) |
-| `POST /login` `{}` | 401 `usuario o contraseña incorrectos` |
+| `POST /login` `{}` | 401 `usuario o contraseña incorrectos` (desde el registro del hito 3: 400 `faltan el usuario o la contraseña`) |
 
 Para comprobar con qué usuario entra Render, en el SQL Editor de Neon:
 
@@ -73,3 +73,18 @@ SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database(
 ```
 
 La conexión de Render debe aparecer como `eventosports_api`.
+
+## Volver a migrar cuando el código trae tablas nuevas
+La API no migra al arrancar. Si un commit agrega tablas o columnas (por
+ejemplo, el registro con el embudo del hito 3: `usuarios.origen`,
+`usuarios.acepta_contacto` y la tabla `embudo`), hay que correr de nuevo el
+script con el dueño. Para no tocar Render, cuando el script pregunta por la
+`DATABASE_URL` de la API se pega la que hoy tiene Render (Environment): la
+migración le deja a `eventosports_api` la misma clave, con sus permisos nuevos.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\servidor\scripts\migrar-neon.ps1
+```
+
+Mientras no se migre, las rutas que ya existían siguen funcionando; solo las
+nuevas (`POST /registro`) responden 500.

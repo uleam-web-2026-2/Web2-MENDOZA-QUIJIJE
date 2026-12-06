@@ -83,6 +83,7 @@ type Consulta interface {
 	Eventos(Filtro) ([]modelo.Evento, error)
 	Evento(uint) (modelo.Evento, error)
 	Sede(uint) (modelo.Sede, error)
+	Sedes() ([]modelo.Sede, error)
 	Usuario(uint) (modelo.Usuario, error)
 	Inscripcion(uint) (modelo.Inscripcion, error)
 	Confirmadas(uint) (int64, error)

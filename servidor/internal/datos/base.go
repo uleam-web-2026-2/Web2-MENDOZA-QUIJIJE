@@ -9,7 +9,7 @@ import (
 
 // Migrar crea todas las entidades, incluso las que aun no tienen endpoints.
 func Migrar(db *gorm.DB) error {
-	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}); err != nil {
+	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}, &modelo.Embudo{}); err != nil {
 		return err
 	}
 	// Una cancelacion permite otra reserva; dos inscripciones activas no.

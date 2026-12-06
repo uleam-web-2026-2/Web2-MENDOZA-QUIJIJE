@@ -11,6 +11,22 @@ type Usuario struct {
 	Rol      string  `gorm:"not null" json:"rol"` // jugador | organizador
 	RUC      *string `json:"ruc,omitempty"`
 	WhatsApp *string `json:"whatsapp,omitempty"`
+	// Hito 3 · embudo: de dónde llegó la persona (el ?ref= del enlace) y si
+	// aceptó que la contacten (casilla opcional del registro).
+	Origen         *string `json:"origen,omitempty"`
+	AceptaContacto bool    `gorm:"not null;default:false" json:"acepta_contacto"`
+}
+
+// Embudo es una fila por usuario registrado: el origen y las tres fechas del
+// camino (llegó por el enlace, se registró, completó la operación con el
+// cupón). La API la escribe; la hoja la cuenta con docs/hito3/embudo.sql.
+type Embudo struct {
+	UsuarioID        uint       `gorm:"primaryKey;autoIncrement:false" json:"usuario_id"`
+	Origen           string     `gorm:"not null;index" json:"origen"`
+	Llego            time.Time  `gorm:"not null" json:"llego"`
+	Registrado       time.Time  `gorm:"not null" json:"registrado"`
+	CompletoConCupon *time.Time `json:"completo_con_cupon,omitempty"`
+	Usuario          Usuario    `gorm:"foreignKey:UsuarioID" json:"-"`
 }
 
 type Sede struct {
@@ -62,3 +78,4 @@ func (Sede) TableName() string        { return "sedes" }
 func (Evento) TableName() string      { return "eventos" }
 func (Inscripcion) TableName() string { return "inscripciones" }
 func (Pago) TableName() string        { return "pagos" }
+func (Embudo) TableName() string      { return "embudo" }

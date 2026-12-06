@@ -12,20 +12,23 @@ import (
 // Semana 12 · reto. Lo único que puede hacer el usuario de la API, tabla por
 // tabla. Ninguna tiene DELETE (la API no borra registros) ni TRUNCATE.
 var permisosAPI = []struct{ tabla, permisos string }{
-	{"cuentas", "SELECT"},  // POST /login lee nombre, rol y resumen de la clave
-	{"usuarios", "SELECT"}, // perfiles del organizador y del jugador
-	{"sedes", "SELECT"},    // filtro ?ciudad= y vista del evento
+	{"cuentas", "SELECT, INSERT"},  // POST /login la lee; POST /registro crea la cuenta
+	{"usuarios", "SELECT, INSERT"}, // perfiles; POST /registro crea el del nuevo usuario
+	{"sedes", "SELECT"},            // filtro ?ciudad=, vista del evento y GET /sedes
 	// El evento se crea, pero nunca se cambia. UPDATE (cupos) está solo
 	// porque PostgreSQL pide UPDATE en alguna columna para SELECT ... FOR
 	// UPDATE, el bloqueo que evita vender dos veces el último cupo.
 	{"eventos", "SELECT, INSERT, UPDATE (cupos)"},
 	{"inscripciones", "SELECT, INSERT, UPDATE (estado)"}, // solo cambia el estado
 	{"pagos", "SELECT, INSERT, UPDATE (verificado)"},     // solo se marca verificado
+	// Hito 3 · embudo: la fila nace en el registro; después solo se anota
+	// cuándo completó la operación con el cupón.
+	{"embudo", "SELECT, INSERT, UPDATE (completo_con_cupon)"},
 }
 
 // Las tablas en las que la API inserta toman el id de una secuencia, que es
 // otro objeto de la base y tiene su propio permiso.
-var secuenciasAPI = []string{"eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq"}
+var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq"}
 
 // PrepararUsuarioAPI crea (o actualiza) el usuario de la API sin
 // superusuario y le deja exactamente los permisos de permisosAPI. La corre
@@ -97,7 +100,7 @@ func ordenConFormato(tx *gorm.DB, plantilla string, valores ...any) error {
 // sin un superusuario, más los roles de los que es miembro.
 type atributosRol struct {
 	Rolsuper, Rolcreatedb, Rolreplication, Rolbypassrls bool
-	Grupos                                             int64
+	Grupos                                              int64
 }
 
 // revisarAtributos lee pg_roles en vez de imponer los atributos: si el

@@ -18,6 +18,9 @@ type Manejador struct {
 	// LimiteLogin va solo delante de POST /login (taller 12, punto 3).
 	// main.go pone el de httprate; si es nil, el login queda sin límite.
 	LimiteLogin func(http.Handler) http.Handler
+	// LimiteRegistro va solo delante de POST /registro (hito 3), aparte del
+	// de login: crear cuentas no le gasta los intentos de inicio de sesión.
+	LimiteRegistro func(http.Handler) http.Handler
 	// Avisos atiende GET /ws (taller 13). Si es nil, la ruta no existe.
 	Avisos *Avisos
 	// Vivo le pregunta a la base si responde, para GET /salud. main.go pone
@@ -83,6 +86,14 @@ func resultado(w http.ResponseWriter, err error) bool {
 func (m *Manejador) listarEventos(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	v, err := m.Servicio.ListarEventos(r.Context(), negocio.Filtro{Deporte: q.Get("deporte"), Nivel: q.Get("nivel"), Ciudad: q.Get("ciudad")})
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
+
+// listarSedes: el organizador elige la sede al crear un evento.
+func (m *Manejador) listarSedes(w http.ResponseWriter, r *http.Request) {
+	v, err := m.Servicio.ListarSedes(r.Context())
 	if !resultado(w, err) {
 		responder(w, 200, v)
 	}

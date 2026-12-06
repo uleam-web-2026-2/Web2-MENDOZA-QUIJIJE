@@ -18,9 +18,9 @@ tags:
   - name: Sesion
     description: Inicio de sesion JWT
   - name: Usuarios
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Registro de cuentas nuevas, con el origen del embudo (?ref= del enlace)
   - name: Sedes
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Lugares donde se juegan los eventos
   - name: Pagos
     description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
 paths:
@@ -234,6 +234,7 @@ paths:
     post:
       operationId: iniciarSesion
       summary: Entrega un JWT a cambio de usuario y clave
+      description: 'Publica, con limite de 5 intentos por minuto por IP (el sexto recibe 429 con Retry-After). Un cuerpo sin usuario o sin clave responde 400, sin consultar la base.'
       tags:
         - Sesion
       responses:
@@ -247,6 +248,8 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
+        '429':
+          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
       requestBody:
@@ -255,6 +258,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Credenciales'
+            example:
+              usuario: ana
+              clave: ana-2026
       security: []
   /inscripciones/{id}:
     parameters:
@@ -287,59 +293,55 @@ paths:
           $ref: '#/components/responses/Error404'
         '500':
           $ref: '#/components/responses/Error500'
-  /usuarios:
-    get:
-      operationId: listarUsuarios
-      summary: Lista usuarios (plan)
-      tags:
-        - Usuarios
-      responses:
-        '200':
-          description: Operacion realizada
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Usuario'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '500':
-          $ref: '#/components/responses/Error500'
+  /registro:
     post:
-      operationId: crearUsuario
-      summary: Crea usuario del negocio (plan)
+      operationId: registrarse
+      summary: Crea una cuenta y entrega el token, como el inicio de sesion
+      description: 'Publica, con limite de 20 cuentas por hora por IP. Crea en una transaccion la cuenta, el perfil (mismo id, con el origen y si acepta contacto) y la fila del embudo. origen es el codigo ?ref= del enlace por el que llego la persona (sin el, directo; si no es un codigo, otro). llego es cuando abrio ese enlace; si falta, es futura o tiene mas de 90 dias, cuenta desde el registro. rol por defecto jugador.'
       tags:
         - Usuarios
-      responses:
-        '201':
-          description: Operacion realizada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Usuario'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '500':
-          $ref: '#/components/responses/Error500'
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UsuarioNuevo'
+              $ref: '#/components/schemas/Registro'
+            example:
+              usuario: maria.cedeno
+              clave: cancha-manta-26
+              correo: maria.cedeno@example.com
+              nombre: Maria Cedeno
+              rol: jugador
+              acepta_contacto: false
+              origen: tiktok
+              llego: '2026-12-06T10:15:00-05:00'
+      responses:
+        '201':
+          description: Cuenta creada; la sesion queda iniciada con el token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroHecho'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          description: El usuario o el correo ya tienen una cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
   /sedes:
     get:
       operationId: listarSedes
-      summary: Lista sedes (plan)
+      summary: Lista las sedes, por ciudad y nombre
+      description: 'Solo organizador: la usa el selector de sede al crear un evento. El jugador ve la sede dentro de cada evento.'
       tags:
         - Sedes
       responses:
@@ -357,34 +359,6 @@ paths:
           $ref: '#/components/responses/Error403'
         '500':
           $ref: '#/components/responses/Error500'
-    post:
-      operationId: crearSede
-      summary: Crea sede del negocio (plan)
-      tags:
-        - Sedes
-      responses:
-        '201':
-          description: Operacion realizada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Sede'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '500':
-          $ref: '#/components/responses/Error500'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SedeNueva'
   /inscripciones/{id}/pagos:
     parameters:
       - name: id
@@ -477,6 +451,11 @@ components:
           type: string
         whatsapp:
           type: string
+        origen:
+          type: string
+          description: Codigo ?ref= por el que llego (directo si no hubo)
+        acepta_contacto:
+          type: boolean
       required:
         - id
       description: Modelo de usuario; las vistas resumidas pueden devolver solo id y nombre.
@@ -712,44 +691,71 @@ components:
               $ref: '#/components/schemas/Pago'
           required:
             - jugador
-    UsuarioNuevo:
+    Registro:
       type: object
       properties:
-        nombre:
+        usuario:
           type: string
+          pattern: '^[a-z0-9][a-z0-9._-]{2,29}$'
+          description: Se guarda en minusculas
+        clave:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
         correo:
           type: string
           format: email
+          maxLength: 120
+        nombre:
+          type: string
+          maxLength: 60
+          description: Nombre para mostrar; si falta, el usuario
         rol:
           type: string
           enum:
             - jugador
             - organizador
-        ruc:
+          default: jugador
+        acepta_contacto:
+          type: boolean
+          default: false
+          description: Casilla opcional del registro
+        origen:
           type: string
-        whatsapp:
+          maxLength: 30
+          description: Codigo ?ref= del enlace (tiktok, instagram...)
+        llego:
           type: string
+          format: date-time
+          description: Cuando abrio el enlace con ?ref=
       required:
-        - nombre
+        - usuario
+        - clave
         - correo
-        - rol
-    SedeNueva:
+    RegistroHecho:
       type: object
       properties:
-        nombre:
+        id:
+          type: integer
+          minimum: 1
+        usuario:
           type: string
-        ciudad:
+        rol:
           type: string
-        referencia:
+          enum:
+            - jugador
+            - organizador
+        origen:
           type: string
-        latitud:
-          type: number
-        longitud:
-          type: number
+        token:
+          type: string
       required:
-        - nombre
-        - ciudad
-        - referencia
+        - id
+        - usuario
+        - rol
+        - origen
+        - token
     PagoNuevo:
       type: object
       required:
@@ -794,6 +800,17 @@ components:
             $ref: '#/components/schemas/Error'
     Error422:
       description: Estado desconocido, transicion prohibida o datos que incumplen una regla de validacion
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429:
+      description: Demasiados intentos desde la misma IP; vuelva a intentar despues de Retry-After
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar
+          schema:
+            type: integer
       content:
         application/json:
           schema:

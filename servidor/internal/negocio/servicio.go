@@ -37,6 +37,16 @@ func (s *Servicio) ListarEventos(ctx context.Context, f Filtro) ([]EventoVista, 
 	}
 	return lista, nil
 }
+
+// ListarSedes: el rol lo revisa la ruta (solo organizador); las sedes no
+// son de nadie, así que no hay propiedad que revisar.
+func (s *Servicio) ListarSedes(ctx context.Context) ([]modelo.Sede, error) {
+	v, err := s.Almacen.ConContexto(ctx).Sedes()
+	if v == nil {
+		v = []modelo.Sede{}
+	}
+	return v, err
+}
 func (s *Servicio) VerEvento(ctx context.Context, id uint, a Actor) (EventoVista, error) {
 	q := s.Almacen.ConContexto(ctx)
 	e, err := q.Evento(id)
@@ -136,6 +146,7 @@ func (s *Servicio) VerInscripcion(ctx context.Context, id uint, a Actor) (modelo
 	}
 	return i, nil
 }
+
 // MisInscripciones: las inscripciones del jugador de la sesión, de la más
 // nueva a la más vieja, cada una con su evento. El id sale del token (Actor),
 // no de la dirección: nadie puede pedir las de otro jugador.
