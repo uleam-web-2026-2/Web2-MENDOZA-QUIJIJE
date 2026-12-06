@@ -1,8 +1,75 @@
 # Registro de despliegue - EventoSports
 
+Ninguna clave está en este archivo ni en el repositorio: las cadenas de
+conexión y el secreto de los tokens viven solo en las variables de Render y
+en el `.env` de cada máquina (que Git ignora).
+
 ## Base de datos (Neon - PostgreSQL 16)
-- **Proyecto:** `eventosports`
-- **Región:** AWS US East 1 (N. Virginia)
-- **Rol de aplicación:** `eventosports_api` creado por SQL con privilegios mínimos sobre el esquema `public`, tablas y secuencias.
+- **Proyecto:** `eventosports`, base `neondb`.
+- **Región:** AWS US East 1 (N. Virginia), la misma región que el servicio de Render.
+- **Roles:**
+  - `neondb_owner`: dueño de las tablas. Solo se usa para migrar, desde una PC; nunca va en Render.
+  - `eventosports_api`: el usuario de la API, creado por SQL con privilegios mínimos sobre el esquema `public`, tablas y secuencias (la lista está en `servidor/internal/datos/permisos.go`).
 - **Verificación de seguridad:** `select pg_has_role('eventosports_api', 'neon_superuser', 'member');` devolvió `f`.
-- **Migración inicial:** Ejecutada al arrancar la API (`go run .`), creando las 6 tablas del esquema `public` sin errores.
+- **Migración inicial:** ejecutada al arrancar la API (`go run .`), creando las 6 tablas del esquema `public` sin errores. Desde el taller 13 la API ya no migra al arrancar: migra el dueño con `go run . -migrar` (abajo).
+
+## Migración y siembra (6-dic-2026)
+Desde la raíz del repositorio, en la PC de Sebastián:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\servidor\scripts\migrar-neon.ps1
+```
+
+El script pide la cadena de `neondb_owner` sin mostrarla, le pone una clave
+nueva al azar a `eventosports_api`, corre `go run . -migrar` con
+`DEMO_SEED=true` (tablas, ana, eva y luis, la sede 3 y los eventos 25 y 26) y
+deja en el portapapeles la `DATABASE_URL` de `eventosports_api` para pegarla
+en Render. Se puede repetir: no borra nada, la siembra usa ids fijos con
+`FirstOrCreate`, y cada vez hay que actualizar la clave en Render.
+
+**Problema encontrado:** la primera vez falló con `permission denied to alter
+role`. En PostgreSQL 16, quien no es superusuario (como `neondb_owner`) no puede
+ni nombrar `SUPERUSER`, `CREATEDB`, `REPLICATION` o `BYPASSRLS` en `ALTER ROLE`,
+aunque sea para quitarlos. Como `eventosports_api` ya existía, la migración
+usaba `ALTER ROLE` y fallaba. Se corrigió en el commit `36ca341`: ahora solo
+cambia la clave, `LOGIN`, `CREATEROLE` e `INHERIT`, y revisa los otros cuatro
+atributos en `pg_roles`. La prueba `TestPrepararUsuarioAPIDosVeces` lo cubre.
+
+## API (Render - Web Service)
+- **URL:** https://eventosports.onrender.com
+- **Rama:** `despliegue` · **Root Directory:** `servidor` · **Language:** Go
+- **Build Command:** `go build -tags netgo -ldflags '-s -w' -o app .`
+- **Start Command:** `./app`
+- **Región:** Virginia (US East) · **Plan:** Free
+- **Health Check Path:** `/salud`
+- **Variables de entorno** (solo los nombres):
+
+| Variable | Valor |
+| --- | --- |
+| `DATABASE_URL` | cadena de `eventosports_api` con `sslmode=require` (la deja el script) |
+| `JWT_SECRET` | generada con el botón Generate de Render |
+| `ORIGENES_PERMITIDOS` | `http://localhost:5173` (después, el dominio del cliente) |
+| `CABECERA_IP` | `CF-Connecting-IP` (la reescribe Cloudflare; el cliente no puede falsificarla) |
+
+No se ponen `PORT` ni `PUERTO` (Render pone `PORT` y la API la lee), ni
+`MIGRACION_DATABASE_URL` ni `DEMO_SEED`: la API publicada nunca usa al dueño.
+
+En el plan Free el servicio se duerme tras 15 minutos sin peticiones; la
+primera petición después tarda cerca de un minuto en despertarlo.
+
+## Comprobaciones en la URL de Render (6-dic-2026)
+| Petición | Resultado |
+| --- | --- |
+| `GET /salud` | 200 `{"estado":"ok"}` (la API está arriba y la base responde al ping) |
+| `GET /eventos` | 200, con los 2 eventos de ejemplo (fútbol y pádel en Cancha El Palmar, Manta) |
+| `POST /login` `{"usuario":"luis",...}` | 200 con token (organizador) |
+| `POST /login` `{"usuario":"ana",...}` | 200 con token (jugador) |
+| `POST /login` `{}` | 401 `usuario o contraseña incorrectos` |
+
+Para comprobar con qué usuario entra Render, en el SQL Editor de Neon:
+
+```sql
+SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY usename;
+```
+
+La conexión de Render debe aparecer como `eventosports_api`.
