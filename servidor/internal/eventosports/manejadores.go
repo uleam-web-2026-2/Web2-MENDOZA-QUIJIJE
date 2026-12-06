@@ -127,6 +127,12 @@ func (m *Manejador) verInscripcion(w http.ResponseWriter, r *http.Request) {
 		responder(w, 200, v)
 	}
 }
+func (m *Manejador) misInscripciones(w http.ResponseWriter, r *http.Request) {
+	v, err := m.Servicio.MisInscripciones(r.Context(), actor(r))
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
 func (m *Manejador) listarInscripciones(w http.ResponseWriter, r *http.Request) {
 	id, ok := idRuta(w, r)
 	if !ok {

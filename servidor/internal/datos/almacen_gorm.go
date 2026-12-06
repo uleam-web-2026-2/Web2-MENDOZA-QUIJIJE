@@ -31,10 +31,13 @@ func (a *AlmacenGORM) Transaccion(ctx context.Context, f func(negocio.Operacion)
 }
 func (q *consulta) Eventos(f negocio.Filtro) ([]modelo.Evento, error) {
 	db := q.db.Model(&modelo.Evento{})
-	for _, campo := range []struct{ nombre, valor string }{{"deporte", f.Deporte}, {"nivel", f.Nivel}} {
-		if campo.valor != "" {
-			db = db.Where(campo.nombre+" = ?", campo.valor)
-		}
+	// Cada condición es un texto fijo con su parámetro; el nombre de la
+	// columna no se arma con + (rúbrica 2.5).
+	if f.Deporte != "" {
+		db = db.Where("deporte = ?", f.Deporte)
+	}
+	if f.Nivel != "" {
+		db = db.Where("nivel = ?", f.Nivel)
 	}
 	if f.Ciudad != "" {
 		db = db.Where("sede_id IN (?)", q.db.Model(&modelo.Sede{}).Select("id").Where("LOWER(ciudad) = LOWER(?)", f.Ciudad))
@@ -71,6 +74,11 @@ func (q *consulta) Confirmadas(id uint) (int64, error) {
 func (q *consulta) Inscripciones(id uint) ([]modelo.Inscripcion, error) {
 	var v []modelo.Inscripcion
 	err := q.db.Where("evento_id = ?", id).Order("id").Find(&v).Error
+	return v, normalizar(err)
+}
+func (q *consulta) InscripcionesDeJugador(jugador uint) ([]modelo.Inscripcion, error) {
+	var v []modelo.Inscripcion
+	err := q.db.Where("jugador_id = ?", jugador).Order("id DESC").Find(&v).Error
 	return v, normalizar(err)
 }
 func (q *consulta) UltimaInscripcion(evento, jugador uint) (modelo.Inscripcion, error) {

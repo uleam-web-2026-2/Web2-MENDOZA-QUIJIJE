@@ -55,6 +55,7 @@ func TestValidacionesAntesDeConsultarBase(t *testing.T) {
 		{"rol no permitido", sesion.RolJugador, "POST", "/eventos", `{}`, 403},
 		{"solo jugador", sesion.RolOrganizador, "POST", "/eventos/25/inscripciones", "", 403},
 		{"solo organizador", sesion.RolJugador, "GET", "/eventos/25/inscripciones", "", 403},
+		{"mis inscripciones solo jugador", sesion.RolOrganizador, "GET", "/inscripciones", "", 403},
 	} {
 		t.Run(caso.nombre, func(t *testing.T) {
 			esperar(t, llamar(enrutadorCon(caso.rol), caso.metodo, caso.ruta, caso.cuerpo, ""), caso.codigo)
@@ -118,11 +119,13 @@ func baseDePrueba(t *testing.T) *gorm.DB {
 	}
 	sqlAdmin, _ := admin.DB()
 	esquema := fmt.Sprintf("s7_test_%d", time.Now().UnixNano())
-	if err := admin.Exec("CREATE SCHEMA " + esquema).Error; err != nil {
+	// CREATE SCHEMA no acepta parámetros ($1): PostgreSQL arma la orden con
+	// format() y %I, que cita el nombre, en vez de pegarlo con + (rúbrica 2.5).
+	if err := ordenDePrueba(admin, "SELECT format('CREATE SCHEMA %I', ?::text)", esquema); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := admin.Exec("DROP SCHEMA " + esquema + " CASCADE").Error; err != nil {
+		if err := ordenDePrueba(admin, "SELECT format('DROP SCHEMA %I CASCADE', ?::text)", esquema); err != nil {
 			t.Error(err)
 		}
 		sqlAdmin.Close()
@@ -144,6 +147,15 @@ func baseDePrueba(t *testing.T) *gorm.DB {
 	}
 	return db
 }
+// ordenDePrueba pide a PostgreSQL la orden armada con format() y la corre.
+func ordenDePrueba(db *gorm.DB, plantilla string, valores ...any) error {
+	var orden string
+	if err := db.Raw(plantilla, valores...).Scan(&orden).Error; err != nil {
+		return err
+	}
+	return db.Exec(orden).Error
+}
+
 func servidorDB(db *gorm.DB) http.Handler {
 	r := chi.NewRouter()
 	(&Manejador{Servicio: &negocio.Servicio{Almacen: &datos.AlmacenGORM{DB: db}}, Sesion: &sesion.Manejador{DB: db, Tokens: tokensDePrueba}}).Rutas(r, tokensDePrueba)

@@ -62,6 +62,22 @@ type InscripcionVista struct {
 	UltimoPago *modelo.Pago `json:"ultimo_pago,omitempty"`
 }
 
+// EventoResumen es lo justo de un evento para reconocerlo en una lista.
+type EventoResumen struct {
+	ID      uint      `json:"id"`
+	Titulo  string    `json:"titulo"`
+	Deporte string    `json:"deporte"`
+	Inicio  time.Time `json:"inicio"`
+	Precio  float64   `json:"precio"`
+}
+
+// MiInscripcionVista es una inscripción del jugador con su evento
+// (GET /inscripciones; la usa también la herramienta MCP del hito 3).
+type MiInscripcionVista struct {
+	modelo.Inscripcion
+	Evento EventoResumen `json:"evento"`
+}
+
 // Las interfaces pertenecen a quien las consume: el negocio decide que necesita.
 type Consulta interface {
 	Eventos(Filtro) ([]modelo.Evento, error)
@@ -71,6 +87,7 @@ type Consulta interface {
 	Inscripcion(uint) (modelo.Inscripcion, error)
 	Confirmadas(uint) (int64, error)
 	Inscripciones(uint) ([]modelo.Inscripcion, error)
+	InscripcionesDeJugador(uint) ([]modelo.Inscripcion, error)
 	UltimaInscripcion(uint, uint) (modelo.Inscripcion, error)
 	UltimoPago(uint) (modelo.Pago, error)
 	CrearEvento(*modelo.Evento) error

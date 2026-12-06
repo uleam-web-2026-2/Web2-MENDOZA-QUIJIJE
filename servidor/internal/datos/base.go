@@ -51,8 +51,14 @@ func SembrarDemo(db *gorm.DB) error {
 			}
 		}
 		// Los ejemplos usan IDs fijos; el siguiente INSERT debe continuar despues del maximo.
-		for _, tabla := range []string{"usuarios", "sedes", "eventos"} {
-			if err := tx.Exec("SELECT setval(pg_get_serial_sequence('" + tabla + "', 'id'), COALESCE((SELECT MAX(id) FROM " + tabla + "), 1))").Error; err != nil {
+		// Una orden completa y fija por tabla: el nombre de la tabla no se
+		// pega con + (la rúbrica 2.5 no acepta SQL armado concatenando).
+		for _, orden := range []string{
+			"SELECT setval(pg_get_serial_sequence('usuarios', 'id'), COALESCE((SELECT MAX(id) FROM usuarios), 1))",
+			"SELECT setval(pg_get_serial_sequence('sedes', 'id'), COALESCE((SELECT MAX(id) FROM sedes), 1))",
+			"SELECT setval(pg_get_serial_sequence('eventos', 'id'), COALESCE((SELECT MAX(id) FROM eventos), 1))",
+		} {
+			if err := tx.Exec(orden).Error; err != nil {
 				return err
 			}
 		}

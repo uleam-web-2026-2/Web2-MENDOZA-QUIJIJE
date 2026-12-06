@@ -18,10 +18,10 @@ type Aviso struct {
 // token y que inscripciones.jugador_id), no su nombre: así el dueño que
 // guardó la inscripción y la llave con la que se busca en el mapa de
 // avisos son el mismo dato, y el compilador no deja mezclarlos.
+//
+// Hito 3: la inscripción nueva también va con Enviar, al organizador del
+// evento. En el taller 13 iba con AvisarAlNegocio a todos los organizadores
+// conectados, y así un organizador se enteraba de los eventos de otro.
 type Avisador interface {
 	Enviar(usuarioID uint, av Aviso)
-	// AvisarAlNegocio cuenta algo nuevo a quienes administran (reto del
-	// taller 13). El servicio no nombra ese rol: lo decide quien implementa
-	// el Avisador, con lo que le da main.go.
-	AvisarAlNegocio(av Aviso)
 }

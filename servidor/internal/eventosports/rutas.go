@@ -40,6 +40,8 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/eventos", m.crearEvento)
 		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/eventos/{id}/inscripciones", m.crearInscripcion)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Get("/eventos/{id}/inscripciones", m.listarInscripciones)
+		// Mis inscripciones: las del jugador del token, nunca las de otro.
+		r.With(sesion.SoloRol(sesion.RolJugador)).Get("/inscripciones", m.misInscripciones)
 		// Ambos roles pueden entrar; la transicion y la propiedad deciden el permiso.
 		r.Patch("/inscripciones/{id}/estado", m.cambiarEstado)
 		r.Get("/inscripciones/{id}", m.verInscripcion)

@@ -70,11 +70,10 @@ func main() {
 	r.Use(registrarPeticiones(slog.Default()))
 	tokens := sesion.NuevosTokens(c.Secreto)
 	servicio := &negocio.Servicio{Almacen: &datos.AlmacenGORM{DB: db}}
-	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción.
+	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción
+	// y al organizador del evento cuando alguien se inscribe en él.
 	// GET /ws queda en Rutas, fuera del guardia (el token va en la dirección).
-	// Reto: el rol que administra se decide aquí, no en el servicio; las
-	// inscripciones nuevas les llegan a los organizadores conectados.
-	avisos := eventosports.NuevosAvisos(tokens, c.Origenes, sesion.RolOrganizador)
+	avisos := eventosports.NuevosAvisos(tokens, c.Origenes)
 	servicio.AvisarCon(avisos)
 	// Login: 5 intentos por minuto por IP; el sexto recibe 429 con Retry-After.
 	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)

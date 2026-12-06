@@ -11,35 +11,27 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
-// conexion es una conexión abierta: su canal y el rol con el que entró,
-// leído del token al conectar (reto del taller 13).
-type conexion struct {
-	rol   string
-	canal chan negocio.Aviso
-}
-
 // Avisos guarda, por usuario, sus conexiones abiertas.
 // La llave es el id del usuario: el subject del token, el mismo número que
-// guarda inscripciones.jugador_id. Una persona puede tener varias
-// conexiones (el celular y la computadora); otra persona del mismo rol
-// tiene su propia lista y no ve las de nadie más.
+// guarda inscripciones.jugador_id (y eventos.organizador_id). Una persona
+// puede tener varias conexiones (el celular y la computadora); otra persona
+// del mismo rol tiene su propia lista y no ve las de nadie más.
 type Avisos struct {
 	tokens     *sesion.Tokens
 	origenes   []string // los front que pueden abrir el WebSocket (los mismos de CORS)
-	rolNegocio string   // el rol que administra: recibe AvisarAlNegocio (lo da main.go)
 	mu         sync.Mutex
-	conexiones map[uint][]conexion
+	conexiones map[uint][]chan negocio.Aviso
 }
 
-func NuevosAvisos(tokens *sesion.Tokens, origenes []string, rolNegocio string) *Avisos {
-	return &Avisos{tokens: tokens, origenes: origenes, rolNegocio: rolNegocio, conexiones: map[uint][]conexion{}}
+func NuevosAvisos(tokens *sesion.Tokens, origenes []string) *Avisos {
+	return &Avisos{tokens: tokens, origenes: origenes, conexiones: map[uint][]chan negocio.Aviso{}}
 }
 
-func (a *Avisos) Suscribir(usuarioID uint, rol string) chan negocio.Aviso {
+func (a *Avisos) Suscribir(usuarioID uint) chan negocio.Aviso {
 	c := make(chan negocio.Aviso, 8)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.conexiones[usuarioID] = append(a.conexiones[usuarioID], conexion{rol: rol, canal: c})
+	a.conexiones[usuarioID] = append(a.conexiones[usuarioID], c)
 	return c
 }
 
@@ -48,7 +40,7 @@ func (a *Avisos) Quitar(usuarioID uint, c chan negocio.Aviso) {
 	defer a.mu.Unlock()
 	lista := a.conexiones[usuarioID]
 	for i := range lista {
-		if lista[i].canal == c {
+		if lista[i] == c {
 			lista = append(lista[:i], lista[i+1:]...)
 			break
 		}
@@ -65,22 +57,7 @@ func (a *Avisos) Enviar(usuarioID uint, av negocio.Aviso) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, c := range a.conexiones[usuarioID] {
-		mandar(c.canal, av)
-	}
-}
-
-// AvisarAlNegocio escribe en todas las conexiones abiertas con el rol que
-// administra, y en ninguna otra: el filtro es aquí, en el servidor, no en
-// el cliente. Cumple negocio.Avisador.
-func (a *Avisos) AvisarAlNegocio(av negocio.Aviso) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	for _, lista := range a.conexiones {
-		for _, c := range lista {
-			if c.rol == a.rolNegocio {
-				mandar(c.canal, av)
-			}
-		}
+		mandar(c, av)
 	}
 }
 
@@ -109,8 +86,8 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 		return // Accept ya respondió el error (403 si el origen no es el permitido)
 	}
 	defer conn.CloseNow()
-	// El id y el rol salen del token firmado, no de algo que mande el cliente.
-	canal := a.Suscribir(s.UsuarioID, s.Rol)
+	// El id sale del token firmado, no de algo que mande el cliente.
+	canal := a.Suscribir(s.UsuarioID)
 	defer a.Quitar(s.UsuarioID, canal)
 	// context.Background(), no r.Context(): este WebSocket solo envía, y
 	// CloseRead avisa con ctx cuando el cliente se va.
