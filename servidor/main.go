@@ -4,6 +4,7 @@ import (
 	"eventosports/internal/configuracion"
 	"eventosports/internal/datos"
 	"eventosports/internal/eventosports"
+	"eventosports/internal/herramientas"
 	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
 	"flag"
@@ -79,6 +80,11 @@ func main() {
 	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)
 	// Vivo: GET /salud responde 200 solo si la base contesta al ping.
 	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, Avisos: avisos, Vivo: sqlDB.PingContext}).Rutas(r, tokens)
+	// Hito 3 · MCP: otra puerta al mismo servicio, con el mismo token. Va en
+	// el mismo programa que la API, así lo que hace la IA dispara el mismo
+	// aviso por WebSocket; y fuera del grupo de Autenticar, porque su guardia
+	// es el del SDK (acepta también ?token=).
+	r.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(servicio), tokens))
 	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second}
 	log.Printf("EventoSports listo en http://localhost:%s", c.Puerto)
 	log.Fatal(servidor.ListenAndServe())
