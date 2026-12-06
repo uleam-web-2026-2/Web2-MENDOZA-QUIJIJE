@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"eventosports/internal/asistente"
 	"eventosports/internal/cola"
 	"eventosports/internal/configuracion"
 	"eventosports/internal/datos"
 	"eventosports/internal/eventosports"
 	"eventosports/internal/herramientas"
+	"eventosports/internal/modelos"
 	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
 	"flag"
@@ -91,13 +93,19 @@ func main() {
 	// frena a quien crea cuentas en serie.
 	limiteRegistro := httprate.LimitBy(20, time.Hour, porIP)
 	// Vivo: GET /salud responde 200 solo si la base contesta al ping.
-	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, LimiteRegistro: limiteRegistro, Avisos: avisos, Vivo: sqlDB.PingContext}).Rutas(r, tokens)
+	// Hito 3 · IA: el proveedor sale de PROVEEDOR_IA; el negocio no lo sabe.
+	modelo, err := modelos.Elegir(os.Getenv)
+	if err != nil {
+		log.Fatal("configuración: ", err)
+	}
+	ayudante := asistente.Nuevo(modelo, c.TiempoIA)
+	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, LimiteRegistro: limiteRegistro, Avisos: avisos, Vivo: sqlDB.PingContext, Asistente: ayudante, LimiteIA: c.LimiteIA}).Rutas(r, tokens)
 	// Hito 3 · MCP: otra puerta al mismo servicio, con el mismo token. Va en
 	// el mismo programa que la API, así lo que hace la IA dispara el mismo
 	// aviso por WebSocket; y fuera del grupo de Autenticar, porque su guardia
 	// es el del SDK (acepta también ?token=).
 	r.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(servicio), tokens))
-	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second}
+	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: configuracion.TiempoEscritura}
 	log.Printf("EventoSports listo en http://localhost:%s", c.Puerto)
 	log.Fatal(servidor.ListenAndServe())
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"eventosports/internal/asistente"
 	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
 	"github.com/go-chi/chi/v5"
@@ -27,6 +28,10 @@ type Manejador struct {
 	// el PingContext de la conexión; así este paquete no importa database/sql.
 	// Si es nil, /salud solo dice que el programa está arriba.
 	Vivo func(context.Context) error
+	// Hito 3 · IA: Asistente atiende POST /eventos/interpretar y LimiteIA
+	// son sus usos por usuario y por hora. Si Asistente es nil, la ruta no existe.
+	Asistente *asistente.Asistente
+	LimiteIA  int
 }
 
 func responder(w http.ResponseWriter, codigo int, cuerpo any) {

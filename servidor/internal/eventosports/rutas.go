@@ -58,6 +58,10 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 		// pendiente en la cola); el estado lo ven él y el organizador.
 		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/inscripciones/{id}/pago", m.pagar)
 		r.Get("/inscripciones/{id}/pago", m.verPago)
+		// Hito 3 · IA: cualquier rol con sesión; el límite cuenta por usuario.
+		if m.Asistente != nil {
+			r.With(limitePorUsuario(m.LimiteIA)).Post("/eventos/interpretar", m.interpretar)
+		}
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { responderError(w, 404, "ruta no encontrada") })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) { responderError(w, 405, "metodo no permitido") })

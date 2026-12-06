@@ -100,6 +100,48 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventoNuevo'
+  /eventos/interpretar:
+    post:
+      operationId: interpretarFrase
+      summary: Convierte una frase en un filtro de búsqueda sugerido (IA); no guarda nada
+      description: >-
+        Cualquier rol con sesión. Al modelo (Gemini o Groq, según PROVEEDOR_IA) va solo la
+        frase, con la fecha de hoy y las listas de deportes y niveles; lo que responde se
+        revisa contra esas listas antes de devolverlo. Un campo vacío no filtra. Límite de
+        20 usos por hora y por usuario (429); si el modelo no responde en 10 s, 503.
+      tags:
+        - Eventos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  maxLength: 300
+            example:
+              texto: fútbol casual el sábado en Manta
+      responses:
+        '200':
+          description: El filtro sugerido, para que la persona lo confirme en el buscador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429IA'
+        '503':
+          $ref: '#/components/responses/Error503'
   /eventos/{id}:
     parameters:
       - name: id
@@ -717,6 +759,28 @@ components:
           type: string
       required:
         - token
+    Sugerencia:
+      type: object
+      description: Filtro del buscador sugerido por la IA; un campo vacío no filtra.
+      required:
+        - deporte
+        - nivel
+        - ciudad
+        - fecha
+      properties:
+        deporte:
+          type: string
+          example: futbol
+        nivel:
+          type: string
+          example: casual
+        ciudad:
+          type: string
+          example: Manta
+        fecha:
+          type: string
+          description: Día, con el formato 2006-01-02 (hora de Ecuador), o vacío
+          example: '2026-12-12'
     Error:
       type: object
       properties:
@@ -940,6 +1004,23 @@ components:
           description: Segundos que hay que esperar
           schema:
             type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429IA:
+      description: Pasó el límite de uso del asistente (20 por hora y por usuario)
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error503:
+      description: El asistente no está disponible; los filtros a mano siguen funcionando
       content:
         application/json:
           schema:
