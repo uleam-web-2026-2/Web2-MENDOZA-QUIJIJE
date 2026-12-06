@@ -2,7 +2,10 @@ package datos
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
 
@@ -38,9 +41,18 @@ func PrepararUsuarioAPI(db *gorm.DB, usuario, clave string) error {
 		}
 		crear := "SELECT format('CREATE ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD %L', ?::text, ?::text)"
 		if existe {
-			crear = "SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD %L', ?::text, ?::text)"
+			// PostgreSQL 16: quien no es superusuario (neondb_owner en Neon)
+			// no puede ni nombrar SUPERUSER, CREATEDB, REPLICATION o BYPASSRLS
+			// en ALTER ROLE, aunque sea para quitarlos ("Only roles with the
+			// REPLICATION attribute may change the REPLICATION attribute").
+			// Con CREATEROLE y la opción ADMIN sobre el rol sí cambia la clave,
+			// LOGIN, CREATEROLE e INHERIT; los otros cuatro se revisan abajo.
+			crear = "SELECT format('ALTER ROLE %I WITH LOGIN NOCREATEROLE NOINHERIT PASSWORD %L', ?::text, ?::text)"
 		}
 		if err := ordenConFormato(tx, crear, usuario, clave); err != nil {
+			return err
+		}
+		if err := revisarAtributos(tx, usuario); err != nil {
 			return err
 		}
 		// Se quita todo y se vuelve a dar solo lo de la lista: si alguien
@@ -78,5 +90,54 @@ func ordenConFormato(tx *gorm.DB, plantilla string, valores ...any) error {
 	if err := tx.Raw(plantilla, valores...).Scan(&orden).Error; err != nil {
 		return err
 	}
-	return tx.Exec(orden).Error
+	return conDetalle(tx.Exec(orden).Error)
+}
+
+// atributosRol es lo que ALTER ROLE no le puede quitar al usuario de la API
+// sin un superusuario, más los roles de los que es miembro.
+type atributosRol struct {
+	Rolsuper, Rolcreatedb, Rolreplication, Rolbypassrls bool
+	Grupos                                             int64
+}
+
+// revisarAtributos lee pg_roles en vez de imponer los atributos: si el
+// usuario de la API tiene alguno de más (alguien se lo dio a mano), la
+// migración se detiene y dice cuál, para quitárselo con un superusuario.
+func revisarAtributos(tx *gorm.DB, usuario string) error {
+	var a atributosRol
+	if err := tx.Raw(`SELECT r.rolsuper, r.rolcreatedb, r.rolreplication, r.rolbypassrls,
+			(SELECT count(*) FROM pg_auth_members m WHERE m.member = r.oid) AS grupos
+		FROM pg_roles r WHERE r.rolname = ?`, usuario).Scan(&a).Error; err != nil {
+		return err
+	}
+	var sobran []string
+	for _, s := range []struct {
+		tiene  bool
+		nombre string
+	}{
+		{a.Rolsuper, "SUPERUSER"},
+		{a.Rolcreatedb, "CREATEDB"},
+		{a.Rolreplication, "REPLICATION"},
+		{a.Rolbypassrls, "BYPASSRLS"},
+		{a.Grupos > 0, "es miembro de otros roles"},
+	} {
+		if s.tiene {
+			sobran = append(sobran, s.nombre)
+		}
+	}
+	if len(sobran) > 0 {
+		return fmt.Errorf("el usuario %s tiene permisos de más (%s): quíteselos con un superusuario y vuelva a migrar", usuario, strings.Join(sobran, ", "))
+	}
+	return nil
+}
+
+// conDetalle agrega el DETAIL de PostgreSQL, que dice qué permiso faltó.
+// Sin él, el registro solo decía "permission denied to alter role". El
+// detalle no trae la orden, así que la clave no llega al registro.
+func conDetalle(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Detail != "" {
+		return fmt.Errorf("%w (%s)", err, pg.Detail)
+	}
+	return err
 }
