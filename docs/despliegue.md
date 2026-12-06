@@ -122,6 +122,45 @@ la API no tiene ninguna URL de pagos: cada servicio guarda solo sus propias clav
 - **Comprobación (6-dic-2026):** `GET /salud` respondió 200 `{"estado":"ok"}`, o sea que pagos
   entró a su base con `pagos_app` y a la cola con `pagos_cola`.
 
+### Prueba de punta a punta en Render (6-dic-2026, 13:30)
+Un script de Node (desde la PC, contra las dos URL públicas) recorrió todo lo del hito 3 con las
+cuentas de ejemplo y una cuenta nueva. 39 de 42 comprobaciones dieron lo esperado; las otras 3 no
+llegaron a la API (ver la nota de abajo). La salida, línea por línea, está en
+`docs/hito3/prueba_render_salida.txt`.
+
+| Grupo | Petición | Resultado |
+| --- | --- | --- |
+| Salud | `GET /salud` de la API y de pagos | 200 y 200 `{"estado":"ok"}` |
+| Sesión | `POST /login {}` · ana · luis | 400 · 200 · 200 |
+| Registro | `{}` · usuario `ana` (ya existe) · clave de 5 letras | 400 · 409 · 400 |
+| Registro | `prueba_hito3_7ac2` con `origen: prueba` | 201, rol jugador, origen prueba, con token |
+| Sedes | sin token · ana (jugador) · luis (organizador) | 401 · 403 · 200 |
+| CORS | `Origin: http://localhost:5173` · `Origin: https://malo.example` | lo nombra · no lo nombra |
+| Avisos | `GET /ws` sin token · WebSocket de luis y de ana | 401 · los dos abiertos |
+| Inscripción | ana en el evento 25 (2,50 USD) | 201 reservada (inscripción 1) |
+| Pagos | `{}` · tarjeta 5555… · luis paga por ana | 400 · 422 · 403 |
+| Pagos | ana con 4000 0000 0000 0002 | 202 pendiente, `tarjeta_final` 0002, sin la tarjeta completa |
+| Pagos | otro pago mientras ese está pendiente | 409 |
+| Pagos | lo resuelve pagos por la cola | rechazado en ~2 s; la inscripción sigue reservada |
+| Pagos | ana reintenta con 4242 4242 4242 4242 | 202 → aprobado por 250 en ~4 s → inscripción **confirmada** |
+| Pagos | luis (organizador del evento) ve el pago · `GET /inscripciones` de ana | 200 · la 1 confirmada |
+| Avisos | lo que llegó por WebSocket | luis: `inscripcion_nueva`, `pago_aprobado`; ana: `pago_rechazado`, `pago_aprobado` |
+| Cupón | `prueba_hito3_7ac2` paga el 25 con 4242 y `bienvenida10` | 202 con BIENVENIDA10 → aprobado por **225** (10 % menos) |
+| MCP | `POST /mcp` sin token · `initialize` con el token de ana | 401 · 200, servidor `eventosports` |
+| MCP | `tools/list` · `tools/call mis_inscripciones` | las 6 herramientas · trae la inscripción confirmada |
+
+**Las 3 que no llegaron a la API:** `?ciudad=' OR 1=1 --`, `?deporte=' OR 1=1 --` y
+`/inscripciones/1 OR 1=1` respondieron 403 con una página `Blocked` de Cloudflare
+(`Server: cloudflare`), que está delante de Render y frena las URL con forma de inyección SQL
+antes de que lleguen al servicio. Es una capa más, no la nuestra: la defensa de la API está en
+`inyeccion_test.go` (CI). Con pedidos que Cloudflare deja pasar, la API respondió lo suyo:
+`?ciudad=Manta'` → 200 `[]`, `?deporte=futbol'x` → 422 y `/inscripciones/1abc` → 400.
+
+**Datos que dejó la prueba en Neon:** la inscripción 1 de ana en el evento 25 (confirmada, con
+un pago rechazado y uno aprobado) y la cuenta `prueba_hito3_7ac2` con la inscripción 2
+(confirmada con BIENVENIDA10). Ocupan 2 de los 14 cupos del evento 25. ana todavía puede usar
+el cupón. `docs/hito3/embudo.sql` deja fuera el origen `prueba`.
+
 Render duerme el servicio gratuito tras 15 minutos sin peticiones HTTP, y un pagos dormido no
 revisa la cola: lo pendiente se cobra cuando despierta (eso es la resiliencia, no un error).
 Antes de una demostración se abre `https://eventosports-pagos.onrender.com/salud` y se espera el

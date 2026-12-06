@@ -7,7 +7,9 @@
 -- visitas las cuenta la analítica web, que es la fuente que no controlamos.
 --
 -- Cambien las dos fechas: la de la publicación (parte 8) y la del cierre.
--- Hora de Ecuador (-05).
+-- Hora de Ecuador (-05). Se deja fuera el origen "prueba": es la cuenta que
+-- creó la prueba de punta a punta en Render (docs/despliegue.md), no una
+-- persona que llegó por un enlace.
 
 -- 1. Por origen: registrados, completaron con el cupón y tiempo entre el
 --    registro y la operación.
@@ -20,6 +22,7 @@ SELECT origen,
 FROM embudo
 WHERE llego >= TIMESTAMPTZ '2026-12-06 00:00:00-05'
   AND llego <  TIMESTAMPTZ '2026-12-08 00:00:00-05'
+  AND origen <> 'prueba'
 GROUP BY origen
 ORDER BY registrados DESC;
 
@@ -31,5 +34,6 @@ SELECT (llego AT TIME ZONE 'America/Guayaquil')::date AS dia,
 FROM embudo
 WHERE llego >= TIMESTAMPTZ '2026-12-06 00:00:00-05'
   AND llego <  TIMESTAMPTZ '2026-12-08 00:00:00-05'
+  AND origen <> 'prueba'
 GROUP BY dia, origen
 ORDER BY dia, origen;
