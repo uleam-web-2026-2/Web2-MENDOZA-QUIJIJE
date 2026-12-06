@@ -1,0 +1,10 @@
+2026/11/27 23:43:01 "POST http://localhost:8080/login HTTP/1.1" from ::1 - 200 196B in 56.3074ms
+2026/11/27 23:43:01 "POST http://localhost:8080/login HTTP/1.1" from ::1 - 200 196B in 51.0076ms
+2026/11/27 23:43:10 "POST http://localhost:8080/login HTTP/1.1" from ::1 - 200 202B in 52.7466ms
+2026/11/27 23:43:10 "POST http://localhost:8080/login HTTP/1.1" from ::1 - 200 196B in 50.2895ms
+2026/11/27 23:43:10 "POST http://localhost:8080/eventos HTTP/1.1" from ::1 - 201 272B in 8.3969ms
+2026/11/27 23:43:10 "POST http://localhost:8080/eventos/37/inscripciones HTTP/1.1" from ::1 - 201 105B in 8.3363ms
+2026/11/27 23:43:12 "PATCH http://localhost:8080/inscripciones/11/estado HTTP/1.1" from ::1 - 200 114B in 9.6994ms
+2026/11/27 23:43:14 "PATCH http://localhost:8080/inscripciones/11/estado HTTP/1.1" from ::1 - 200 106B in 11.2241ms
+2026/11/27 23:43:38 "GET http://localhost:8080/ws?token=BORRADO HTTP/1.1" from ::1 - 101 0B in 36.7810491s
+2026/11/27 23:43:38 "GET http://localhost:8080/ws?token=BORRADO HTTP/1.1" from ::1 - 101 0B in 36.6849774s

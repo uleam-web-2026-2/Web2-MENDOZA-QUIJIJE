@@ -2,6 +2,7 @@
 package eventosports
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"eventosports/internal/negocio"
@@ -14,6 +15,15 @@ import (
 type Manejador struct {
 	Servicio *negocio.Servicio
 	Sesion   *sesion.Manejador
+	// LimiteLogin va solo delante de POST /login (taller 12, punto 3).
+	// main.go pone el de httprate; si es nil, el login queda sin límite.
+	LimiteLogin func(http.Handler) http.Handler
+	// Avisos atiende GET /ws (taller 13). Si es nil, la ruta no existe.
+	Avisos *Avisos
+	// Vivo le pregunta a la base si responde, para GET /salud. main.go pone
+	// el PingContext de la conexión; así este paquete no importa database/sql.
+	// Si es nil, /salud solo dice que el programa está arriba.
+	Vivo func(context.Context) error
 }
 
 func responder(w http.ResponseWriter, codigo int, cuerpo any) {

@@ -1,0 +1,55 @@
+# Integración continua del hito 3 (criterios 3.3 y 3.4): en cada push y en
+# cada pull request corre go vet, go test ./... y govulncheck ./...
+# El resultado lo comprueba GitHub, no nosotros.
+name: Integración continua
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  servidor:
+    name: API (servidor/)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servidor
+    # PostgreSQL del flujo, para las pruebas de integración. Vive solo
+    # mientras corre el trabajo; por eso entra sin contraseña (trust) y no
+    # hay ningún secreto que guardar.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eventosports
+          POSTGRES_DB: eventosports
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eventosports -d eventosports"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://eventosports@localhost:5432/eventosports?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          # La última versión 1.27: govulncheck revisa también la librería
+          # estándar, y una versión vieja de Go trae vulnerabilidades ya corregidas.
+          go-version: "1.27.x"
+          check-latest: true
+          cache-dependency-path: servidor/go.sum
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -count=1 ./...
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...

@@ -8,6 +8,8 @@ import (
 
 // Rutas es la misma matriz de seguridad en main y en las pruebas.
 func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
+	// Pública y sin token: la piden Render y el programa de revisión.
+	r.Get("/salud", m.salud)
 	r.Get("/eventos", m.listarEventos)
 	// La consulta sigue siendo publica. Si se envia token, se valida para
 	// incluir la inscripcion del jugador, como en el detalle del hito 1.
@@ -20,7 +22,19 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 			next.ServeHTTP(w, r)
 		})
 	}).Get("/eventos/{id}", m.verEvento)
-	r.Post("/login", m.Sesion.Login)
+	// Pública, pero con límite: solo esta ruta, con r.With. Con r.Use, las
+	// seis peticiones de Bruno chocarían con el tope.
+	if m.LimiteLogin != nil {
+		r.With(m.LimiteLogin).Post("/login", m.Sesion.Login)
+	} else {
+		r.Post("/login", m.Sesion.Login)
+	}
+	// WebSocket de avisos: FUERA del grupo del guardia. Autenticar busca la
+	// cabecera Authorization, que el navegador no deja poner en un
+	// WebSocket; Conectar revisa el token de la dirección antes de Accept.
+	if m.Avisos != nil {
+		r.Get("/ws", m.Avisos.Conectar)
+	}
 	r.Group(func(r chi.Router) {
 		r.Use(tokens.Autenticar)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/eventos", m.crearEvento)
