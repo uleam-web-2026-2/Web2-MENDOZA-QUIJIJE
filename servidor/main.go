@@ -78,7 +78,8 @@ func main() {
 	servicio.AvisarCon(avisos)
 	// Login: 5 intentos por minuto por IP; el sexto recibe 429 con Retry-After.
 	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)
-	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, Avisos: avisos}).Rutas(r, tokens)
+	// Vivo: GET /salud responde 200 solo si la base contesta al ping.
+	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, Avisos: avisos, Vivo: sqlDB.PingContext}).Rutas(r, tokens)
 	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second}
 	log.Printf("EventoSports listo en http://localhost:%s", c.Puerto)
 	log.Fatal(servidor.ListenAndServe())

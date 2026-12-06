@@ -8,6 +8,8 @@ import (
 
 // Rutas es la misma matriz de seguridad en main y en las pruebas.
 func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
+	// Pública y sin token: la piden Render y el programa de revisión.
+	r.Get("/salud", m.salud)
 	r.Get("/eventos", m.listarEventos)
 	// La consulta sigue siendo publica. Si se envia token, se valida para
 	// incluir la inscripcion del jugador, como en el detalle del hito 1.
