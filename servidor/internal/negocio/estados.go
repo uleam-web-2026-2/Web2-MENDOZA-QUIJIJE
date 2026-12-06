@@ -2,12 +2,21 @@ package negocio
 
 import (
 	"eventosports/internal/modelo"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 )
 
 var deportes = map[string]bool{"futbol": true, "padel": true, "tenis": true, "basquet": true, "natacion": true}
 var niveles = map[string]bool{"casual": true, "amateur": true, "competitivo": true}
+
+// Deportes y Niveles son las listas cerradas, en orden alfabético (un mapa
+// no tiene orden). Hito 3 · IA: el asistente las pone en las instrucciones
+// del modelo y revisa contra ellas lo que el modelo responde.
+func Deportes() []string { return slices.Sorted(maps.Keys(deportes)) }
+func Niveles() []string  { return slices.Sorted(maps.Keys(niveles)) }
+
 var estados = map[string]bool{"reservada": true, "pago_por_verificar": true, "confirmada": true, "cancelada": true}
 
 type permiso struct{ Jugador, Organizador bool }
