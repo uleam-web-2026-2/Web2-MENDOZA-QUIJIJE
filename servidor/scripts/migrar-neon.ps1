@@ -39,28 +39,47 @@ function New-ClaveAzar {
     return ([BitConverter]::ToString($bytes)).Replace("-", "").ToLowerInvariant()
 }
 
-# Devuelve la clave del usuario: la de la URL pegada, o una nueva con Enter.
-function Get-ClaveUsuario($usuario, $donde) {
-    $pegada = Read-Oculto "Pegue la URL de $usuario que hoy tiene Render ($donde) para conservar su clave, o Enter para crear una nueva; no se mostrara"
-    if ($pegada -eq "") {
-        return @{ Nueva = $true; Clave = (New-ClaveAzar) }
+# Si lo pegado no sirve, el script vuelve a preguntar en lugar de terminar:
+# si terminara, es facil pegar la cadena en la consola, donde se ve y queda en
+# el historial de PowerShell.
+function Get-UriPostgres($texto) {
+    $u = $null
+    if ([Uri]::TryCreate($texto, [UriKind]::Absolute, [ref]$u) -and $u.Scheme -in @("postgres", "postgresql") -and $u.Host -ne "") {
+        return $u
     }
-    $partes = ([Uri]$pegada).UserInfo.Split(":", 2)
-    if ($partes[0] -ne $usuario -or $partes.Count -lt 2 -or $partes[1] -eq "") {
-        throw "Esa no es una URL de $usuario con su clave (copiela de Render, Environment)."
-    }
-    return @{ Nueva = $false; Clave = [Uri]::UnescapeDataString($partes[1]) }
+    return $null
 }
 
-$cadena = Read-Oculto "Pegue la cadena de Neon del DUENO (neondb_owner); no se mostrara"
-if ($cadena -eq "") { throw "No se pego ninguna cadena." }
-$uri = [Uri]$cadena
-$usuarioDueno = $uri.UserInfo.Split(":")[0]
-if ($uri.Scheme -notin @("postgres", "postgresql") -or $uri.Host -eq "") {
-    throw "La cadena debe empezar con postgresql:// (copiela de Neon, boton Connect)."
+# Devuelve la clave del usuario: la de la URL pegada, o una nueva con Enter.
+function Get-ClaveUsuario($usuario, $donde) {
+    while ($true) {
+        $pegada = Read-Oculto "Pegue la URL de $usuario que hoy tiene Render ($donde) para conservar su clave, o Enter para crear una nueva; no se mostrara"
+        if ($pegada -eq "") {
+            return @{ Nueva = $true; Clave = (New-ClaveAzar) }
+        }
+        $u = Get-UriPostgres $pegada
+        if ($u) {
+            $partes = $u.UserInfo.Split(":", 2)
+            if ($partes[0] -eq $usuario -and $partes.Count -eq 2 -and $partes[1] -ne "") {
+                return @{ Nueva = $false; Clave = [Uri]::UnescapeDataString($partes[1]) }
+            }
+        }
+        Write-Host "Esa no es una URL de $usuario con su clave (copiela de Render, Environment). Otra vez:" -ForegroundColor Yellow
+    }
 }
-if ($usuarioDueno -in @("eventosports_api", "pagos_cola", "pagos_app")) {
-    throw "Esa es la cadena de un servicio. Aqui va la del dueno de las tablas (neondb_owner)."
+
+while ($true) {
+    $uri = Get-UriPostgres (Read-Oculto "Pegue la cadena de Neon del DUENO (neondb_owner); no se mostrara")
+    if (-not $uri) {
+        Write-Host "Eso no es una cadena postgresql:// (copiela de Neon, boton Connect). Otra vez:" -ForegroundColor Yellow
+        continue
+    }
+    $usuarioDueno = $uri.UserInfo.Split(":")[0]
+    if ($usuarioDueno -in @("eventosports_api", "pagos_cola", "pagos_app")) {
+        Write-Host "Esa es la cadena de $usuarioDueno, un servicio. Aqui va la del dueno de las tablas (neondb_owner). Otra vez:" -ForegroundColor Yellow
+        continue
+    }
+    break
 }
 # Para migrar se usa la conexion directa: el host sin "-pooler".
 $hostDirecto = $uri.Host.Replace("-pooler", "")

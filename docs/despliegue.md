@@ -90,14 +90,18 @@ Mientras no se migre, las rutas que ya existían siguen funcionando; solo las
 nuevas (`POST /registro`) responden 500.
 
 ## Pagos: la segunda base y el segundo servicio (hito 3)
-1. **Neon:** en el mismo proyecto, la base `pagos` (Databases › New database, dueño
-   `neondb_owner`). Los usuarios `pagos_cola` y `pagos_app` **no** se crean en la pantalla
+1. **Neon:** en el mismo proyecto y en la rama `production`, la base `pagos` (Databases › New
+   database, dueño `neondb_owner`), con ese nombre exacto: PostgreSQL distingue mayúsculas. La
+   primera vez se creó como `Pagos_BD` y la migración falló con `database "pagos" does not exist`
+   (6-dic-2026); se creó `pagos` y se volvió a correr el script. Los usuarios `pagos_cola` y `pagos_app` **no** se crean en la pantalla
    Roles: Neon hace miembros de `neon_superuser` a los roles de la consola, y con eso podrían
    leer las tablas de la API. Los crea el script con SQL, con los permisos justos.
 2. **El script** (`servidor/scripts/migrar-neon.ps1`) pide la cadena de `neondb_owner` y, para
    `eventosports_api`, `pagos_cola` y `pagos_app`, la URL que ya tiene Render (para conservar su
    clave) o Enter (clave nueva). Migra las dos bases y copia al portapapeles, una por una, las
-   URL nuevas que hay que pegar en Render.
+   URL nuevas que hay que pegar en Render. Si lo pegado no es la cadena que pide, avisa y vuelve
+   a preguntar: antes terminaba, y era fácil pegar la cadena en la consola, donde se ve y queda
+   en el historial de PowerShell.
 3. **Render:** New › Web Service, el mismo repositorio, rama `despliegue`.
 
 | Campo | Valor |
@@ -111,7 +115,12 @@ nuevas (`POST /registro`) responden 500.
 | `DATABASE_URL` | la base `pagos` con `pagos_app` (la da el script) |
 | `COLA_URL` | la base `neondb` con `pagos_cola` (la da el script) |
 
-No se pone `PORT`: lo pone Render. Pagos no tiene `JWT_SECRET` ni la `DATABASE_URL` de la API.
+No se pone `PORT`: lo pone Render. Pagos no tiene `JWT_SECRET` ni la `DATABASE_URL` de la API, y
+la API no tiene ninguna URL de pagos: cada servicio guarda solo sus propias claves.
+
+- **URL:** https://eventosports-pagos.onrender.com
+- **Comprobación (6-dic-2026):** `GET /salud` respondió 200 `{"estado":"ok"}`, o sea que pagos
+  entró a su base con `pagos_app` y a la cola con `pagos_cola`.
 
 Render duerme el servicio gratuito tras 15 minutos sin peticiones HTTP, y un pagos dormido no
 revisa la cola: lo pendiente se cobra cuando despierta (eso es la resiliencia, no un error).
