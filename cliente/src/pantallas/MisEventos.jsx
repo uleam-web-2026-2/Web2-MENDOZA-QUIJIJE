@@ -7,7 +7,7 @@ import { useAvisos } from '../avisos'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
 import { Momentos } from '../componentes/Momentos'
-import { Encabezado, FilaEvento } from '../componentes/Piezas'
+import { Encabezado, TarjetaEvento } from '../componentes/Piezas'
 
 export default function MisEventos() {
   const sesion = useSesion()
@@ -19,7 +19,7 @@ export default function MisEventos() {
 
   return (
     <div>
-      <Encabezado etiqueta="01 / Organizador" titulo="Mis eventos." remate="Lo que publicaste." texto="Cada fila muestra los cupos confirmados. Entra a un evento para ver quién se inscribió y aprobar los pagos.">
+      <Encabezado etiqueta="01 / Organizador" titulo="Mis eventos." remate="Lo que publicaste." texto="Cada tarjeta muestra los cupos confirmados. Entra a un evento para ver quién se inscribió y aprobar los pagos.">
         <Link to="/eventos/nuevo" className="boton-principal">
           Crear evento
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -36,13 +36,13 @@ export default function MisEventos() {
         }
       >
         {(lista) => (
-          <ul className="filas">
-            {lista.map((e, i) => {
+          <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {lista.map((e) => {
               // cupos_libres descuenta solo las confirmadas: una reserva no ocupa cupo.
               const confirmados = e.cupos - (e.cupos_libres ?? e.cupos)
               return (
-                <FilaEvento key={e.id} evento={e} numero={i + 1} a={`/eventos/${e.id}/inscritos`}>
-                  <p className="tabular mr-auto self-center text-[.9rem] text-tenue">
+                <TarjetaEvento key={e.id} evento={e} a={`/eventos/${e.id}/inscritos`}>
+                  <p className="tabular w-full text-[.9rem] text-tenue">
                     <strong className="font-semibold text-texto">{confirmados}</strong>{' '}
                     {confirmados === 1 ? 'cupo confirmado' : 'cupos confirmados'}
                   </p>
@@ -53,7 +53,7 @@ export default function MisEventos() {
                   <Link to={`/eventos/${e.id}`} className="boton-secundario boton-chico">
                     Ver evento
                   </Link>
-                </FilaEvento>
+                </TarjetaEvento>
               )
             })}
           </ul>
