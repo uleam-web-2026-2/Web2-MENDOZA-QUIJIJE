@@ -233,16 +233,15 @@ El organizador trabaja sentado y le sirve la web; la app Android para el jugador
 tarjeta que sale aprobada, con su vencimiento y su CVV, y debajo se leen los tres pasos del pago
 (commit `6a8cb8d`, capturas del antes y del después en `docs/hito3/pruebas/capturas/`).
 
-**Qué descartamos.** Cambiar otras pantallas. P1 y P3 terminaron las tres tareas sin ayuda, el SUS
-promedio de las tres pruebas es 84,2 y nadie pidió otro cambio; inventar arreglos para llenar la
+**Qué descartamos.** Cambiar otras pantallas. P1, P3 y P4 terminaron las tres tareas sin ayuda, el SUS
+promedio de las cuatro pruebas es 83,8 y nadie pidió otro cambio; inventar arreglos para llenar la
 tabla habría sido peor que reconocer que solo hubo un problema.
 
 **Por qué.** Nosotros leíamos el texto de las tarjetas y nos parecía suficiente: sabíamos qué número
 escribir. Quien llega por primera vez no sabe que debe copiar un número de 16 cifras de un párrafo, ni
 en qué orden van tarjeta, cupón y botón. Eso solo se vio mirando a alguien usarla.
 
-**Lo que faltó.** Se hicieron tres de las cinco pruebas (P1 a P3); P4 y P5 no alcanzaron antes del
-cierre.
+**Lo que faltó.** Se hicieron cuatro de las cinco pruebas (P1 a P4); P5 no alcanzó antes del cierre.
 
 ### 7 · Los dos proveedores de IA y cómo se cambia de uno a otro
 
