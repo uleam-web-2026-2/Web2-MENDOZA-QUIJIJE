@@ -14,7 +14,8 @@ tenis, básquet o natación en Manabí y se apuntan a partidos o torneos. En la 
   llegadas desde la red social).
 - Antes de cada sesión, despertar los servicios: abrir https://eventosports.onrender.com/salud y
   https://eventosports-pagos.onrender.com/salud y esperar el `{"estado":"ok"}`.
-- Un cronómetro y la hoja de notas de abajo.
+- Un cronómetro y la hoja de notas de abajo. Para imprimir: `hoja_pruebas.pdf` (una hoja por persona,
+  P1 a P5, con el SUS y el resumen; su fuente es `hoja_pruebas.html`).
 
 ## Consentimiento (se lee antes de empezar)
 > Vamos a probar una aplicación para inscribirse en eventos deportivos. Probamos la aplicación, no a ti:
