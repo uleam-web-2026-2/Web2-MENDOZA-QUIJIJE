@@ -14,7 +14,7 @@ import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
 
 function Detalle({ inscripcion, evento, rol, alCambiar }) {
-  const { pago } = usePago(inscripcion.id, evento.precio > 0)
+  const { pago, recargar } = usePago(inscripcion.id, evento.precio > 0)
   return (
     <article>
       <header className="grid gap-6 border-b border-linea pb-10 lg:grid-cols-[.42fr_1.58fr] lg:gap-[clamp(28px,5vw,76px)]">
@@ -61,7 +61,7 @@ function Detalle({ inscripcion, evento, rol, alCambiar }) {
         </dl>
         <div className="space-y-5">
           <EtiquetaEstado estado={inscripcion.estado} />
-          {evento.precio > 0 && <EstadoPago pago={pago} detalle />}
+          {evento.precio > 0 && <EstadoPago pago={pago} detalle onRevisar={recargar} />}
           <Acciones inscripcion={inscripcion} evento={evento} rol={rol} alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
         </div>
       </div>

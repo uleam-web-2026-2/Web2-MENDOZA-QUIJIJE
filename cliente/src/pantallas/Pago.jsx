@@ -19,7 +19,7 @@ const enGrupos = (t) => soloDigitos(t).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$
 
 function Formulario({ inscripcion, evento }) {
   const t = textos.pago
-  const { pago, poner } = usePago(inscripcion.id)
+  const { pago, poner, recargar } = usePago(inscripcion.id)
   const [tarjeta, setTarjeta] = useState('')
   const [vence, setVence] = useState('')
   const [cvv, setCvv] = useState('')
@@ -72,7 +72,7 @@ function Formulario({ inscripcion, evento }) {
   if (pago && (pago.estado !== 'rechazado' || inscripcion.estado !== 'reservada')) {
     return (
       <div className="space-y-4">
-        <EstadoPago pago={pago} detalle />
+        <EstadoPago pago={pago} detalle onRevisar={recargar} />
         <div className="flex flex-wrap gap-2">
           <Link to="/mis-inscripciones" className="boton-principal">
             Mis inscripciones

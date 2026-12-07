@@ -88,7 +88,8 @@ export const textos = {
     enviando: 'Enviando tu pago…',
     pendiente: 'Pago pendiente',
     pendienteDetalle: 'Tu pago está en cola; te avisamos apenas se procese. Puede tardar hasta un minuto.',
-    aprobado: 'Pago aprobado. Tu cupo está confirmado.',
+    aprobado: 'Pago aprobado. Tu inscripción quedó «Confirmada».',
+    revisarAhora: 'Revisar si ya se confirmó',
     rechazado: 'El pago no pasó',
     reintentar: 'Puedes intentar de nuevo.',
     cuponBien: 'Cupón aplicado: 10 % menos.',
@@ -138,7 +139,7 @@ export const textos = {
   avisos: {
     inscripcionNueva: 'Nueva inscripción en tu evento.',
     estadoCambiado: (estado) => `Tu inscripción pasó a «${estado}».`,
-    pagoAprobado: 'Pago aprobado. Tu cupo está confirmado.',
+    pagoAprobado: 'Pago aprobado. Tu inscripción quedó «Confirmada».',
     pagoAprobadoOrganizador: 'Llegó un pago con tarjeta en tu evento.',
     pagoRechazado: (motivo) => `El pago no pasó${motivo ? `: ${motivo}` : ''}. Puedes intentar de nuevo.`,
   },

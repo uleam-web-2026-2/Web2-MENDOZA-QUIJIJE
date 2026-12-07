@@ -2,7 +2,7 @@
 // Mientras está pendiente se dice en texto y se vuelve a consultar cada 5 s,
 // por si el aviso del WebSocket no llegó, y se despierta pagos si dormía.
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
+import { CircleAlert, CircleCheck, LoaderCircle, RefreshCw } from 'lucide-react'
 import { api, despertarPagos } from '../api'
 import { useAvisos } from '../avisos'
 import { centavos } from '../formato'
@@ -39,16 +39,24 @@ export function usePago(inscripcionId, activo = true) {
   return { pago, recargar: () => setVuelta((v) => v + 1), poner: setPago }
 }
 
-export function EstadoPago({ pago, detalle = false }) {
+export function EstadoPago({ pago, detalle = false, onRevisar }) {
   if (!pago) return null
   const t = textos.pago
   if (pago.estado === 'pendiente') {
     return (
       <div role="status" className="flex items-start gap-2 rounded-[12px] border border-linea bg-superficie px-4 py-3 text-sm text-texto">
         <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-        <p>
-          <strong>{t.pendiente}</strong> · {t.pendienteDetalle}
-        </p>
+        <div>
+          <p>
+            <strong>{t.pendiente}</strong> · {t.pendienteDetalle}
+          </p>
+          {onRevisar && (
+            <button type="button" onClick={onRevisar} className="boton-secundario mt-3">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {t.revisarAhora}
+            </button>
+          )}
+        </div>
       </div>
     )
   }
