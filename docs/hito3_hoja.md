@@ -165,9 +165,13 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 
 ## 8 · El embudo
 
-> Pendiente: se completa después de la publicación en la red social.
+> Los números se completan con la consulta y las capturas de Umami antes del cierre.
 
-- **Fecha de la publicación:** _(pendiente)_ · enlace: `https://eventosports-web.onrender.com/?ref=<red>`
+- **Fecha de la publicación:** domingo 6 de diciembre de 2026, en WhatsApp (estado y grupos) e Instagram.
+- **Enlaces, uno por red:** `ref` lo lee la app (cupón y origen al registrarse) y `utm_source` lo lee
+  Umami, porque WhatsApp no manda la página de origen.
+  - WhatsApp: `https://eventosports-web.onrender.com/?ref=whatsapp&utm_source=whatsapp&utm_medium=social&utm_campaign=lanzamiento`
+  - Instagram: `https://eventosports-web.onrender.com/?ref=instagram&utm_source=instagram&utm_medium=social&utm_campaign=lanzamiento`
 - **Analítica de terceros:** Umami Cloud (sin cookies), en `index.html` y `privacidad.html`.
 - **Consulta del embudo:** `docs/hito3/embudo.sql` (deja fuera el origen `prueba`).
 
