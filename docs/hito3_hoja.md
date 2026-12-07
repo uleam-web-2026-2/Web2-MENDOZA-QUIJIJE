@@ -153,7 +153,7 @@ Herramientas MCP (`servidor/internal/herramientas`), con los permisos del usuari
 
 | Herramienta | Qué hace | Cambia algo | Argumentos de ejemplo | Rol que no la puede usar |
 | --- | --- | --- | --- | --- |
-| `buscar_eventos` | Busca eventos con cupos libres, por deporte, nivel y ciudad | No | `{"deporte":"futbol","ciudad":"Manta"}` | — |
+| `buscar_eventos` | Busca eventos con cupos libres, por deporte, nivel, categoría (masculino, femenino o mixto) y ciudad | No | `{"deporte":"futbol","genero":"femenino","ciudad":"Manta"}` | — |
 | `ver_evento` | Un evento con su sede y cupos | No | `{"evento_id":25}` | — |
 | `mis_inscripciones` | Las inscripciones de la persona | No | `{}` | organizador |
 | `inscribirme` | Inscribe a la persona en un evento | Sí | `{"evento_id":25}` | organizador |
