@@ -165,7 +165,7 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 
 ## 8 · El embudo
 
-> Los números se completan con la consulta y las capturas de Umami antes del cierre.
+> Medido el domingo 6 de diciembre hacia las 21:00, unas horas después de publicar.
 
 - **Fecha de la publicación:** domingo 6 de diciembre de 2026, en WhatsApp (estado y grupos) e Instagram.
 - **Enlaces, uno por red:** `ref` lo lee la app (cupón y origen al registrarse) y `utm_source` lo lee
@@ -175,13 +175,30 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 - **Analítica de terceros:** Umami Cloud (sin cookies), en `index.html` y `privacidad.html`.
 - **Consulta del embudo:** `docs/hito3/embudo.sql` (deja fuera el origen `prueba`).
 
-| Fuente | Llegaron | Se registraron | Completaron con el cupón |
-| --- | --- | --- | --- |
-| Nuestra tabla (`embudo`) | _(pendiente)_ | _(pendiente)_ | _(pendiente)_ |
-| Umami Cloud (últimas 24 h, ~21:00) | 15 visitantes, 16 visitas, 62 páginas vistas | — | — |
-| Red social | _(pendiente)_ | — | — |
+Por red (la tabla `embudo` cuenta a quien se registró; Umami, a quien llegó aunque no se registre):
 
-Capturas: `docs/hito3/red_social/` (el estado de WhatsApp, la publicación de Instagram y el resumen de Umami; falta la de las fuentes en Umami y la del embudo).
+| Origen | Llegaron (Umami, por `utm_source`) | Se registraron (`embudo`) | Completaron con el cupón (`embudo`) |
+| --- | --- | --- | --- |
+| Instagram | 7 | 5 | 1 |
+| WhatsApp | 7 | 3 | 0 |
+| Directo (sin `?ref=`) | — | 2 | 0 |
+| Otro valor de `utm_source` (`aDqCFYfU`) | 2 | — | — |
+
+En total, Umami contó **15 visitantes, 16 visitas y 62 páginas vistas** en las últimas 24 horas.
+
+**Lo que se ve:** de 14 llegadas marcadas por red, 8 personas crearon cuenta y 1 completó un pago con
+el cupón (Instagram). Las dos fuentes no cuentan lo mismo, y por eso no cuadran del todo:
+- Umami cuenta por navegador y no usa cookies: si alguien abre el enlace en el navegador de Instagram
+  y después en Chrome, son dos visitas.
+- Nuestra tabla guarda el origen al registrarse, aunque la persona se haya registrado horas después.
+- En Instagram el enlace de la descripción no se puede tocar, así que algunas personas lo copiaron a
+  mano. Por eso Instagram tiene 5 registros con solo 7 llegadas.
+- `aDqCFYfU` es un valor de `utm_source` que no pusimos nosotros. Probablemente lo agregó la app que
+  abrió el enlace: son 2 vistas y no se cuentan en ninguna red.
+
+Capturas en `docs/hito3/red_social/`: `whatsapp_estado.png`, `instagram_publicacion.webp`,
+`umami_resumen.png`, `umami_fuentes.png` y `embudo_neon.png` (el resultado de la consulta 1 de
+`embudo.sql` en el SQL Editor de Neon).
 
 ## 9 · El cambio anunciado
 
@@ -196,7 +213,7 @@ Capturas: `docs/hito3/red_social/` (el estado de WhatsApp, la publicación de In
 ## 10 · Recuadro de cumplimiento
 
 ☑ Todo publicado con HTTPS · ☑ Contrato sin «(plan)» · ☑ Cliente completo de los dos roles ·
-☐ Cinco pruebas con sus cambios · ☐ Embudo medido con analítica de un tercero ·
+☐ Cinco pruebas con sus cambios · ☑ Embudo medido con analítica de un tercero ·
 ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez ·
 ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 ·
 ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario ·
