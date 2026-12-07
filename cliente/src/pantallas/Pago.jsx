@@ -1,10 +1,10 @@
 // Pago de prueba con tarjeta. POST /inscripciones/{id}/pago → 202 pendiente.
 // El resultado llega por el WebSocket (pago_aprobado / pago_rechazado) o con
 // GET /inscripciones/{id}/pago. Nunca se cobra dinero real.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowRight, LoaderCircle, ShieldCheck, Tag } from 'lucide-react'
-import { api } from '../api'
+import { api, despertarPagos } from '../api'
 import { useCarga } from '../useCarga'
 import { textos } from '../textos'
 import { dinero, fechaHora } from '../formato'
@@ -28,6 +28,8 @@ function Formulario({ inscripcion, evento }) {
   const [avisoCupon, setAvisoCupon] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
+  // Pagos duerme en Render: se le despierta mientras se escribe la tarjeta.
+  useEffect(() => despertarPagos(), [])
 
   const conDescuento = aplicado === CUPON
   const total = conDescuento ? Math.round(evento.precio * (100 - DESCUENTO)) / 100 : evento.precio

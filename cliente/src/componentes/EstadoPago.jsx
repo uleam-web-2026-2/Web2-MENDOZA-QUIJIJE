@@ -1,9 +1,9 @@
 // El último pago con tarjeta de una inscripción (GET /inscripciones/{id}/pago).
 // Mientras está pendiente se dice en texto y se vuelve a consultar cada 5 s,
-// por si el aviso del WebSocket no llegó (por ejemplo, si pagos está apagado).
+// por si el aviso del WebSocket no llegó, y se despierta pagos si dormía.
 import { useEffect, useState } from 'react'
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
-import { api } from '../api'
+import { api, despertarPagos } from '../api'
 import { useAvisos } from '../avisos'
 import { centavos } from '../formato'
 import { textos } from '../textos'
@@ -27,6 +27,7 @@ export function usePago(inscripcionId, activo = true) {
   // Pendiente: se consulta otra vez cada 5 s.
   useEffect(() => {
     if (pago?.estado !== 'pendiente') return
+    despertarPagos()
     const t = setTimeout(() => setVuelta((v) => v + 1), 5000)
     return () => clearTimeout(t)
   }, [pago, vuelta])

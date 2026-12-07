@@ -87,7 +87,7 @@ export const textos = {
     tarjetas: 'Tarjetas de demostración: 4242 4242 4242 4242 sale aprobada y 4000 0000 0000 0002 sale rechazada.',
     enviando: 'Enviando tu pago…',
     pendiente: 'Pago pendiente',
-    pendienteDetalle: 'Tu pago está en cola; te avisamos apenas se procese.',
+    pendienteDetalle: 'Tu pago está en cola; te avisamos apenas se procese. Puede tardar hasta un minuto.',
     aprobado: 'Pago aprobado. Tu cupo está confirmado.',
     rechazado: 'El pago no pasó',
     reintentar: 'Puedes intentar de nuevo.',

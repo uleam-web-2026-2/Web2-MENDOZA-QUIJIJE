@@ -5,6 +5,18 @@ import { textos } from './textos'
 
 export const BASE = (import.meta.env.VITE_API_URL || 'https://eventosports.onrender.com').replace(/\/+$/, '')
 
+// El servicio de pagos duerme en el plan gratis de Render y la API no lo
+// llama (solo deja el pedido en la cola). Si un pago sigue pendiente, el
+// cliente toca GET /salud de pagos para despertarlo; la respuesta no se lee.
+const PAGOS = (import.meta.env.VITE_PAGOS_URL || 'https://eventosports-pagos.onrender.com').replace(/\/+$/, '')
+let ultimoToque = 0
+export function despertarPagos() {
+  const ahora = Date.now()
+  if (ahora - ultimoToque < 60_000) return
+  ultimoToque = ahora
+  fetch(`${PAGOS}/salud`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
+}
+
 // La dirección del WebSocket: la misma base con ws/wss y el token en la
 // dirección (el navegador no deja poner cabeceras en un WebSocket).
 export function direccionAvisos(token) {
