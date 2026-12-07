@@ -14,6 +14,19 @@ type Query {
   inscripcionesPorEstado: [ConteoEstado!]!
   "Los eventos del organizador, del más pedido al menos (inscritos sin contar las canceladas). limite: de 1 a 20."
   eventosMasPedidos(limite: Int = 5): [EventoPedido!]!
+  "Los pagos de los eventos del organizador por medio: tarjeta, transferencia, deuna y efectivo (cambio del cliente)."
+  pagosPorMedio: [PagoPorMedio!]!
+}
+
+type PagoPorMedio {
+  "tarjeta, transferencia, deuna o efectivo"
+  medio: String!
+  "Pagos aprobados, verificados o confirmados"
+  pagados: Int!
+  "Lo pagado, en centavos (250 = 2,50 USD)"
+  monto: Int!
+  "Lo que todavía espera: tarjeta pendiente, transferencia por verificar, o DeUna y efectivo por confirmar sin vencer"
+  porConfirmar: Int!
 }
 
 type ConteoEstado {

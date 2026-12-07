@@ -82,6 +82,45 @@ func (q *consulta) InscripcionesPorEstado(organizadorID uint) ([]negocio.ConteoE
 	return v, normalizar(err)
 }
 
+// PagosPorMedio: criterio 7. Una fila por medio, solo de los eventos del
+// organizador. Pagados: tarjeta aprobada, transferencia verificada, DeUna o
+// efectivo confirmados. PorConfirmar: lo que todavía espera.
+func (q *consulta) PagosPorMedio(organizadorID uint, ahora time.Time) ([]negocio.PagoPorMedio, error) {
+	var v []negocio.PagoPorMedio
+	err := q.db.Raw(`
+SELECT 'tarjeta' AS medio,
+       count(*) FILTER (WHERE s.estado = 'aprobado') AS pagados,
+       COALESCE(sum(s.monto_cobrado) FILTER (WHERE s.estado = 'aprobado'), 0)::bigint AS monto,
+       count(*) FILTER (WHERE s.estado = 'pendiente') AS por_confirmar
+  FROM solicitudes_pago s
+  JOIN inscripciones i ON i.id = s.inscripcion_id
+  JOIN eventos e ON e.id = i.evento_id
+ WHERE e.organizador_id = ?
+UNION ALL
+SELECT 'transferencia',
+       count(*) FILTER (WHERE p.verificado),
+       COALESCE(sum(round(p.monto * 100)) FILTER (WHERE p.verificado), 0)::bigint,
+       count(*) FILTER (WHERE NOT p.verificado AND i.estado = 'pago_por_verificar')
+  FROM pagos p
+  JOIN inscripciones i ON i.id = p.inscripcion_id
+  JOIN eventos e ON e.id = i.evento_id
+ WHERE e.organizador_id = ?
+UNION ALL
+SELECT m.medio,
+       count(l.id) FILTER (WHERE l.estado = 'confirmado'),
+       COALESCE(sum(l.monto) FILTER (WHERE l.estado = 'confirmado'), 0)::bigint,
+       count(l.id) FILTER (WHERE l.estado = 'por_confirmar' AND l.vence > ?)
+  FROM (VALUES (1, 'deuna'), (2, 'efectivo')) AS m(orden, medio)
+  LEFT JOIN (pagos_locales l
+             JOIN inscripciones i ON i.id = l.inscripcion_id
+             JOIN eventos e ON e.id = i.evento_id AND e.organizador_id = ?)
+         ON l.medio = m.medio
+ GROUP BY m.orden, m.medio`, organizadorID, organizadorID, ahora, organizadorID).Scan(&v).Error
+	return v, normalizar(err)
+}
+
+var _ negocio.ConsultaPorMedio = (*consulta)(nil)
+
 func (q *consulta) EventosMasPedidos(organizadorID uint, limite int) ([]negocio.EventoPedido, error) {
 	var filasEvento []struct {
 		ID          uint

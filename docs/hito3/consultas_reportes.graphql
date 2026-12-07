@@ -29,6 +29,17 @@ query EventosMasPedidos($limite: Int = 5) {
   }
 }
 
+# 4. Cambio del cliente (criterio 7): los pagos por medio de pago. Siempre
+#    cuatro filas: tarjeta, transferencia, deuna y efectivo. monto en centavos.
+query PagosPorMedio {
+  pagosPorMedio {
+    medio
+    pagados
+    monto
+    porConfirmar
+  }
+}
+
 # 3. La que tiene que fallar (para la hoja): anidada a propósito con la
 #    introspección, profundidad 10 > 8. Responde errors y data null.
 query DemasiadoProfunda {

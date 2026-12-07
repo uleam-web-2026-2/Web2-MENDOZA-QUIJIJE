@@ -67,6 +67,26 @@ func (r *raiz) EventosMasPedidos(ctx context.Context, args struct{ Limite int32 
 	return out, nil
 }
 
+// PagosPorMedio: criterio 7 del cambio del cliente.
+func (r *raiz) PagosPorMedio(ctx context.Context) ([]*pagoPorMedio, error) {
+	v, err := r.s.ReportePagosPorMedio(ctx, actor(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pagoPorMedio, len(v))
+	for i := range v {
+		out[i] = &pagoPorMedio{v[i]}
+	}
+	return out, nil
+}
+
+type pagoPorMedio struct{ p negocio.PagoPorMedio }
+
+func (p *pagoPorMedio) Medio() string       { return p.p.Medio }
+func (p *pagoPorMedio) Pagados() int32      { return int32(p.p.Pagados) }
+func (p *pagoPorMedio) Monto() int32        { return int32(p.p.Monto) }
+func (p *pagoPorMedio) PorConfirmar() int32 { return int32(p.p.PorConfirmar) }
+
 type conteo struct{ c negocio.ConteoEstado }
 
 func (c *conteo) Estado() string  { return c.c.Estado }

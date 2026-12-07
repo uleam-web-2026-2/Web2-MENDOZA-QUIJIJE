@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: EventoSports API
   version: 0.3.0
-  description: 'EventoSports - Hito 3: eventos deportivos en Manabi con inscripcion, pago por transferencia o con tarjeta de prueba, registro con el origen del embudo y avisos por WebSocket (GET /ws?token=...). El pago con tarjeta no llama al microservicio de pagos: deja el mensaje cobro_pedido en la cola (tabla cola_mensajes) y responde 202; el resultado llega con cobro_resuelto. Todas las rutas estan implementadas.'
+  description: 'EventoSports - Hito 3: eventos deportivos en Manabi con inscripcion, pago por transferencia, con tarjeta de prueba, con DeUna o en efectivo (estos dos los confirma el organizador), registro con el origen del embudo y avisos por WebSocket (GET /ws?token=...). El pago con tarjeta no llama al microservicio de pagos: deja el mensaje cobro_pedido en la cola (tabla cola_mensajes) y responde 202; el resultado llega con cobro_resuelto. Todas las rutas estan implementadas.'
   contact:
     name: Sebastian Mendoza y Evelin Quijije
 servers:
@@ -116,8 +116,8 @@ paths:
       operationId: reportesGraphQL
       summary: Reportes del organizador por GraphQL; solo organizador
       description: >-
-        El esquema está en docs/esquema.graphql: inscripcionesPorEstado y
-        eventosMasPedidos(limite). Cada reporte trae solo los eventos de quien consulta.
+        El esquema está en docs/esquema.graphql: inscripcionesPorEstado,
+        eventosMasPedidos(limite) y pagosPorMedio (tarjeta, transferencia, deuna y efectivo). Cada reporte trae solo los eventos de quien consulta.
         Profundidad máxima de una consulta: 8; una más profunda responde 200 con errors y
         sin data.
       tags:
@@ -544,8 +544,8 @@ paths:
           minimum: 1
     post:
       operationId: pagarLocal
-      summary: Paga en efectivo en el local; el pago queda por confirmar
-      description: 'Cambio del cliente. Solo el jugador dueño de una inscripcion reservada de un evento con precio. La API principal (no el microservicio de pagos) crea el pago con una referencia unica y estado por_confirmar; la inscripcion no cambia de estado. En efectivo vence a las 2 horas si nadie lo confirma; vencido, la inscripcion queda libre para pagarse otra vez. Una inscripcion ya pagada por cualquier medio, o con otro pago por confirmar o pendiente, responde 409.'
+      summary: Paga con DeUna o en efectivo en el local; el pago queda por confirmar
+      description: 'Cambio del cliente. Solo el jugador dueño de una inscripcion reservada de un evento con precio. La API principal (no el microservicio de pagos) crea el pago con una referencia unica y estado por_confirmar; la inscripcion no cambia de estado. Con DeUna el jugador transfiere desde su celular con esa referencia y vence a las 24 horas si nadie lo confirma; en efectivo vence a las 2 horas; vencido, la inscripcion queda libre para pagarse otra vez. Una inscripcion ya pagada por cualquier medio, o con otro pago por confirmar o pendiente, responde 409.'
       tags:
         - Pagos
       requestBody:
@@ -554,8 +554,13 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PedidoPagoLocal'
-            example:
-              medio: efectivo
+            examples:
+              deuna:
+                value:
+                  medio: deuna
+              efectivo:
+                value:
+                  medio: efectivo
       responses:
         '201':
           description: El pago quedo por confirmar
@@ -612,7 +617,7 @@ paths:
     post:
       operationId: confirmarPagoLocal
       summary: El organizador confirma el pago local; la inscripcion queda confirmada
-      description: 'Solo el organizador dueño del evento; el jugador recibe 403. El pago en efectivo se confirma sin numero de comprobante. La inscripcion pasa a confirmada, como con tarjeta, y llega el aviso pago_aprobado por WebSocket. Si el pago se vencio, se anulo (la inscripcion se cancelo mientras estaba por confirmar) o ya estaba confirmado, responde 409 y la inscripcion no cambia.'
+      description: 'Solo el organizador dueño del evento; el jugador recibe 403. DeUna se confirma con el numero de comprobante (sin el, 422); el pago en efectivo se confirma sin numero de comprobante. La inscripcion pasa a confirmada, como con tarjeta, y llega el aviso pago_aprobado por WebSocket. Si el pago se vencio, se anulo (la inscripcion se cancelo mientras estaba por confirmar) o ya estaba confirmado, responde 409 y la inscripcion no cambia.'
       tags:
         - Pagos
       requestBody:
@@ -621,7 +626,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ConfirmacionPago'
-            example: {}
+            examples:
+              deuna:
+                value:
+                  comprobante: DU-889012
+              efectivo:
+                value: {}
       responses:
         '200':
           description: El pago confirmado
@@ -639,6 +649,8 @@ paths:
           $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
         '500':
           $ref: '#/components/responses/Error500'
   /inscripciones:
@@ -1085,6 +1097,7 @@ components:
         medio:
           type: string
           enum:
+            - deuna
             - efectivo
       required:
         - medio
@@ -1093,7 +1106,7 @@ components:
       properties:
         comprobante:
           type: string
-          description: No se usa en efectivo
+          description: Obligatorio con DeUna; no se usa en efectivo
     PagoLocal:
       type: object
       properties:
@@ -1106,6 +1119,7 @@ components:
         medio:
           type: string
           enum:
+            - deuna
             - efectivo
         referencia:
           type: string
@@ -1128,7 +1142,7 @@ components:
         vence:
           type: string
           format: date-time
-          description: Efectivo, 2 horas despues de creado
+          description: DeUna, 24 horas despues de creado; efectivo, 2 horas
         resuelto:
           type: string
           format: date-time

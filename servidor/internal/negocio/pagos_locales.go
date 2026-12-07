@@ -1,7 +1,9 @@
 package negocio
 
 // Cambio del cliente · pagos que confirma el organizador a mano, dentro de
-// la API principal (no en pagos/). Criterio 8: en efectivo en el local, sin
+// la API principal (no en pagos/). DeUna (criterios 1 a 7): el jugador ve la
+// referencia, transfiere desde su celular y el organizador confirma con el
+// número de comprobante; si nadie confirma en 24 horas, se vence. Criterio 8: en efectivo en el local, sin
 // comprobante; si nadie lo confirma en 2 horas, se vence. Criterio 9: si la
 // inscripción se cancela con el pago por confirmar, ese pago se anula y una
 // confirmación posterior responde 409.
@@ -20,7 +22,10 @@ import (
 )
 
 // Medios de pago que confirma el organizador.
-const MedioEfectivo = "efectivo"
+const (
+	MedioDeuna    = "deuna"
+	MedioEfectivo = "efectivo"
+)
 
 // Estados de un pago local (no de la inscripción).
 const (
@@ -36,6 +41,7 @@ const PagoAnulado = "anulado"
 
 // plazos dice cuánto espera cada medio a que el organizador confirme.
 var plazos = map[string]time.Duration{
+	MedioDeuna:    24 * time.Hour,
 	MedioEfectivo: 2 * time.Hour,
 }
 
@@ -91,7 +97,7 @@ func (s *Servicio) PagarLocal(ctx context.Context, id uint, p PedidoPagoLocal, a
 	medio := strings.ToLower(strings.TrimSpace(p.Medio))
 	plazo, ok := plazos[medio]
 	if !ok {
-		return pago, rechazar(Invalido, "medio de pago desconocido: use efectivo")
+		return pago, rechazar(Invalido, "medio de pago desconocido: use deuna o efectivo")
 	}
 	if s.cobros == nil {
 		return pago, errors.New("pagos sin conectar")
@@ -173,8 +179,9 @@ func sePuedePagar(tx OperacionCobro, i modelo.Inscripcion, e modelo.Evento, ahor
 }
 
 // ConfirmarPagoLocal: solo el organizador del evento confirma, y la
-// inscripción pasa a confirmada, como con tarjeta. El pago en efectivo no
-// lleva comprobante. Vencido, anulado o ya confirmado: 409.
+// inscripción pasa a confirmada, como con tarjeta. DeUna se confirma con el
+// número de comprobante (criterio 2); el pago en efectivo no lleva
+// comprobante. Vencido, anulado o ya confirmado: 409.
 func (s *Servicio) ConfirmarPagoLocal(ctx context.Context, id uint, c ConfirmacionPago, a Actor) (modelo.PagoLocal, error) {
 	var pago modelo.PagoLocal
 	if a.Rol != "organizador" {
@@ -214,6 +221,12 @@ func (s *Servicio) ConfirmarPagoLocal(ctx context.Context, id uint, c Confirmaci
 		if i.Estado != "reservada" {
 			return rechazar(Conflicto, "la inscripción está "+i.Estado)
 		}
+		comprobante := ""
+		if pago.Medio == MedioDeuna {
+			if comprobante = strings.TrimSpace(c.Comprobante); comprobante == "" {
+				return rechazar(Regla, "falta el número de comprobante de DeUna")
+			}
+		}
 		confirmadas, err := tx.Confirmadas(e.ID)
 		if err != nil {
 			return err
@@ -221,7 +234,7 @@ func (s *Servicio) ConfirmarPagoLocal(ctx context.Context, id uint, c Confirmaci
 		if int64(e.Cupos) <= confirmadas {
 			return rechazar(Conflicto, "no quedan cupos")
 		}
-		pago.Estado, pago.Resuelto, pago.Comprobante = LocalConfirmado, &ahora, ""
+		pago.Estado, pago.Resuelto, pago.Comprobante = LocalConfirmado, &ahora, comprobante
 		if err := tx.GuardarPagoLocal(pago); err != nil {
 			return err
 		}
