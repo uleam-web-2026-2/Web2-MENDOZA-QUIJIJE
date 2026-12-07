@@ -533,6 +533,114 @@ paths:
           $ref: '#/components/responses/Error404'
         '500':
           $ref: '#/components/responses/Error500'
+  /inscripciones/{id}/pago-local:
+    parameters:
+      - name: id
+        in: path
+        description: Identificador de la inscripcion
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: pagarLocal
+      summary: Paga en efectivo en el local; el pago queda por confirmar
+      description: 'Cambio del cliente. Solo el jugador dueño de una inscripcion reservada de un evento con precio. La API principal (no el microservicio de pagos) crea el pago con una referencia unica y estado por_confirmar; la inscripcion no cambia de estado. En efectivo vence a las 2 horas si nadie lo confirma; vencido, la inscripcion queda libre para pagarse otra vez. Una inscripcion ya pagada por cualquier medio, o con otro pago por confirmar o pendiente, responde 409.'
+      tags:
+        - Pagos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoPagoLocal'
+            example:
+              medio: efectivo
+      responses:
+        '201':
+          description: El pago quedo por confirmar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagoLocal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      operationId: verPagoLocal
+      summary: El ultimo pago local de la inscripcion, con su estado a esta hora
+      description: Para el jugador dueño y el organizador del evento. Un pago por confirmar cuyo plazo ya paso se ve vencido.
+      tags:
+        - Pagos
+      responses:
+        '200':
+          description: El pago local
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagoLocal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /inscripciones/{id}/pago-local/confirmacion:
+    parameters:
+      - name: id
+        in: path
+        description: Identificador de la inscripcion
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: confirmarPagoLocal
+      summary: El organizador confirma el pago local; la inscripcion queda confirmada
+      description: 'Solo el organizador dueño del evento; el jugador recibe 403. El pago en efectivo se confirma sin numero de comprobante. La inscripcion pasa a confirmada, como con tarjeta, y llega el aviso pago_aprobado por WebSocket. Si el pago se vencio, se anulo (la inscripcion se cancelo mientras estaba por confirmar) o ya estaba confirmado, responde 409 y la inscripcion no cambia.'
+      tags:
+        - Pagos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmacionPago'
+            example: {}
+      responses:
+        '200':
+          description: El pago confirmado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagoLocal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
   /inscripciones:
     get:
       operationId: misInscripciones
@@ -971,6 +1079,69 @@ components:
           description: Opcional; lo aplica el microservicio de pagos (BIENVENIDA10 descuenta 10 %, una vez por jugador)
       required:
         - tarjeta
+    PedidoPagoLocal:
+      type: object
+      properties:
+        medio:
+          type: string
+          enum:
+            - efectivo
+      required:
+        - medio
+    ConfirmacionPago:
+      type: object
+      properties:
+        comprobante:
+          type: string
+          description: No se usa en efectivo
+    PagoLocal:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        inscripcion_id:
+          type: integer
+          minimum: 1
+        medio:
+          type: string
+          enum:
+            - efectivo
+        referencia:
+          type: string
+          description: Unica; empieza con ES-
+        monto:
+          type: integer
+          description: Centavos (250 = 2,50 USD)
+        comprobante:
+          type: string
+        estado:
+          type: string
+          enum:
+            - por_confirmar
+            - confirmado
+            - vencido
+            - anulado
+        creado:
+          type: string
+          format: date-time
+        vence:
+          type: string
+          format: date-time
+          description: Efectivo, 2 horas despues de creado
+        resuelto:
+          type: string
+          format: date-time
+      required:
+        - id
+        - inscripcion_id
+        - medio
+        - referencia
+        - monto
+        - comprobante
+        - estado
+        - creado
+        - vence
     SolicitudPago:
       type: object
       properties:
@@ -997,6 +1168,7 @@ components:
             - pendiente
             - aprobado
             - rechazado
+            - anulado
         motivo:
           type: string
         creado:

@@ -244,6 +244,44 @@ func (q *consulta) ResolverSolicitud(s modelo.SolicitudPago) (bool, error) {
 		Updates(map[string]any{"estado": s.Estado, "monto_cobrado": s.MontoCobrado, "motivo": s.Motivo, "resuelto": s.Resuelto})
 	return r.RowsAffected == 1, normalizar(r.Error)
 }
+// Cambio del cliente · pagos que confirma el organizador.
+func (a *AlmacenGORM) UltimoPagoLocal(ctx context.Context, inscripcion uint) (modelo.PagoLocal, error) {
+	var v modelo.PagoLocal
+	err := a.DB.WithContext(ctx).Where("inscripcion_id = ?", inscripcion).Order("id DESC").First(&v).Error
+	return v, normalizar(err)
+}
+func (q *consulta) CrearPagoLocal(v *modelo.PagoLocal) error { return normalizar(q.db.Create(v).Error) }
+func (q *consulta) UltimoPagoLocalBloqueado(inscripcion uint) (modelo.PagoLocal, error) {
+	var v modelo.PagoLocal
+	err := q.db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("inscripcion_id = ?", inscripcion).Order("id DESC").First(&v).Error
+	return v, normalizar(err)
+}
+func (q *consulta) GuardarPagoLocal(v modelo.PagoLocal) error {
+	return normalizar(q.db.Model(&v).Updates(map[string]any{"estado": v.Estado, "comprobante": v.Comprobante, "resuelto": v.Resuelto}).Error)
+}
+
+// PagosLocalesActivos: confirmados, o por confirmar que todavía no vencen.
+func (q *consulta) PagosLocalesActivos(inscripcion uint, ahora time.Time) (int64, error) {
+	var n int64
+	err := q.db.Model(&modelo.PagoLocal{}).
+		Where("inscripcion_id = ? AND (estado = ? OR (estado = ? AND vence > ?))", inscripcion, negocio.LocalConfirmado, negocio.LocalPorConfirmar, ahora).
+		Count(&n).Error
+	return n, normalizar(err)
+}
+
+// AnularPorConfirmar: criterio 9. El pago local por confirmar y la solicitud
+// con tarjeta pendiente de la inscripción quedan anulados.
+func (q *consulta) AnularPorConfirmar(inscripcion uint, ahora time.Time) error {
+	if err := q.db.Model(&modelo.PagoLocal{}).Where("inscripcion_id = ? AND estado = ?", inscripcion, negocio.LocalPorConfirmar).
+		Updates(map[string]any{"estado": negocio.LocalAnulado, "resuelto": ahora}).Error; err != nil {
+		return normalizar(err)
+	}
+	return normalizar(q.db.Model(&modelo.SolicitudPago{}).Where("inscripcion_id = ? AND estado = ?", inscripcion, negocio.PagoPendiente).
+		Updates(map[string]any{"estado": negocio.PagoAnulado, "motivo": "la inscripción se canceló", "resuelto": ahora}).Error)
+}
+
+var _ negocio.PorConfirmar = (*consulta)(nil)
+
 func (q *consulta) CompletarEmbudo(usuario uint, cuando time.Time) error {
 	return normalizar(q.db.Model(&modelo.Embudo{}).Where("usuario_id = ? AND completo_con_cupon IS NULL", usuario).Update("completo_con_cupon", cuando).Error)
 }

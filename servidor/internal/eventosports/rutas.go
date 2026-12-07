@@ -58,6 +58,11 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 		// pendiente en la cola); el estado lo ven él y el organizador.
 		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/inscripciones/{id}/pago", m.pagar)
 		r.Get("/inscripciones/{id}/pago", m.verPago)
+		// Cambio del cliente · pago en efectivo: lo crea el jugador dueño y
+		// lo confirma el organizador del evento (el jugador recibe 403).
+		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/inscripciones/{id}/pago-local", m.pagarLocal)
+		r.Get("/inscripciones/{id}/pago-local", m.verPagoLocal)
+		r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/inscripciones/{id}/pago-local/confirmacion", m.confirmarPagoLocal)
 		// Hito 3 · IA: cualquier rol con sesión; el límite cuenta por usuario.
 		if m.Asistente != nil {
 			r.With(limitePorUsuario(m.LimiteIA)).Post("/eventos/interpretar", m.interpretar)

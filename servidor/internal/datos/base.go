@@ -9,7 +9,7 @@ import (
 
 // Migrar crea todas las entidades, incluso las que aun no tienen endpoints.
 func Migrar(db *gorm.DB) error {
-	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}, &modelo.Embudo{}, &modelo.SolicitudPago{}); err != nil {
+	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}, &modelo.Embudo{}, &modelo.SolicitudPago{}, &modelo.PagoLocal{}); err != nil {
 		return err
 	}
 	for _, orden := range []string{

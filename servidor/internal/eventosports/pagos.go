@@ -39,6 +39,52 @@ func (m *Manejador) verPago(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// pagarLocal: POST /inscripciones/{id}/pago-local (cambio del cliente). 201:
+// el pago queda por confirmar con su referencia; la inscripción no cambia.
+func (m *Manejador) pagarLocal(w http.ResponseWriter, r *http.Request) {
+	id, ok := idRuta(w, r)
+	if !ok {
+		return
+	}
+	var p negocio.PedidoPagoLocal
+	if !leerJSON(w, r, &p) {
+		return
+	}
+	v, err := m.Servicio.PagarLocal(r.Context(), id, p, actor(r))
+	if !resultado(w, err) {
+		responder(w, http.StatusCreated, v)
+	}
+}
+
+// verPagoLocal: GET /inscripciones/{id}/pago-local, el último, con su estado a esta hora.
+func (m *Manejador) verPagoLocal(w http.ResponseWriter, r *http.Request) {
+	id, ok := idRuta(w, r)
+	if !ok {
+		return
+	}
+	v, err := m.Servicio.VerPagoLocal(r.Context(), id, actor(r))
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
+
+// confirmarPagoLocal: POST /inscripciones/{id}/pago-local/confirmacion, solo
+// el organizador del evento. Vencido o anulado: 409.
+func (m *Manejador) confirmarPagoLocal(w http.ResponseWriter, r *http.Request) {
+	id, ok := idRuta(w, r)
+	if !ok {
+		return
+	}
+	var c negocio.ConfirmacionPago
+	if !leerJSON(w, r, &c) {
+		return
+	}
+	v, err := m.Servicio.ConfirmarPagoLocal(r.Context(), id, c, actor(r))
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
+
 // AtenderCobros es la tercera puerta del servicio, que no es HTTP: recibe el
 // cuerpo de cobro_resuelto desde la cola y llama a ResolverPago, igual que un
 // manejador. Un mensaje roto, o de una solicitud que la API no conoce, se

@@ -70,6 +70,8 @@ type PedidoPago struct {
 // cola.
 type OperacionCobro interface {
 	Operacion
+	// Cambio del cliente: los pagos que confirma el organizador.
+	OperacionLocal
 	// PedirCobro guarda la solicitud y el mensaje cobro_pedido juntos.
 	PedirCobro(*modelo.SolicitudPago, PedidoCobro) error
 	SolicitudBloqueada(clave string) (modelo.SolicitudPago, error)
@@ -85,6 +87,7 @@ type OperacionCobro interface {
 type Cobros interface {
 	TransaccionCobro(context.Context, func(OperacionCobro) error) error
 	UltimaSolicitud(ctx context.Context, inscripcionID uint) (modelo.SolicitudPago, error)
+	UltimoPagoLocal(ctx context.Context, inscripcionID uint) (modelo.PagoLocal, error)
 }
 
 // CobrarCon conecta los pagos con tarjeta. Sin llamarla, Pagar responde 500.
@@ -155,6 +158,14 @@ func (s *Servicio) Pagar(ctx context.Context, id uint, p PedidoPago, a Actor) (m
 		if activas > 0 {
 			return rechazar(Conflicto, "esta inscripción ya tiene un pago pendiente o aprobado")
 		}
+		// Cambio del cliente: tampoco con un pago en efectivo por confirmar.
+		locales, err := tx.PagosLocalesActivos(i.ID, s.reloj())
+		if err != nil {
+			return err
+		}
+		if locales > 0 {
+			return rechazar(Conflicto, "esta inscripción ya tiene un pago por confirmar")
+		}
 		sol = modelo.SolicitudPago{
 			InscripcionID: i.ID,
 			Clave:         rand.Text(), // la clave de idempotencia: nueva en cada pago
@@ -200,6 +211,10 @@ func (s *Servicio) ResolverPago(ctx context.Context, m CobroResuelto) error {
 		sol, err := tx.SolicitudBloqueada(m.Clave)
 		if err != nil {
 			return err
+		}
+		if sol.Estado == PagoAnulado {
+			// Criterio 9: la inscripción se canceló con el cobro pendiente.
+			return rechazar(Conflicto, "el pago se anuló porque la inscripción se canceló")
 		}
 		if sol.Estado != PagoPendiente {
 			return nil // repetido: ya se resolvió
