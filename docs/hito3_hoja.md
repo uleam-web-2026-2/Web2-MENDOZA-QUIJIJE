@@ -213,7 +213,7 @@ Capturas en `docs/hito3/red_social/`: `whatsapp_estado.png`, `instagram_publicac
 ## 10 · Recuadro de cumplimiento
 
 ☑ Todo publicado con HTTPS · ☑ Contrato sin «(plan)» · ☑ Cliente completo de los dos roles ·
-☐ Cinco pruebas con sus cambios (se hicieron cuatro, con un cambio; ver `docs/hito3/pruebas/resultados.md`) · ☑ Embudo medido con analítica de un tercero ·
+☐ Cinco pruebas con sus cambios (se hicieron las cinco, con dos cambios; ver `docs/hito3/pruebas/resultados.md`) · ☑ Embudo medido con analítica de un tercero ·
 ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez ·
 ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 ·
 ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario ·

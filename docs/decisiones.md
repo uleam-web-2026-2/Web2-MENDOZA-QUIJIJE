@@ -231,17 +231,19 @@ El organizador trabaja sentado y le sirve la web; la app Android para el jugador
 **Qué cambiamos.** La pantalla de pago. P2 «no entendía cómo pagar»: necesitó ayuda en la tarea 3
 (E5) aunque las tarjetas de demostración estaban escritas en el recuadro. Ahora un botón llena la
 tarjeta que sale aprobada, con su vencimiento y su CVV, y debajo se leen los tres pasos del pago
-(commit `6a8cb8d`, capturas del antes y del después en `docs/hito3/pruebas/capturas/`).
+(commit `6a8cb8d`). P5 «no pudo confirmar pago»: el pago se quedó pendiente y no supo si ya estaba.
+Ahora, mientras está pendiente, un botón lo vuelve a consultar al instante, y el aprobado dice que la
+inscripción quedó «Confirmada», la palabra de la tarea (commit `1cdba12`). Las capturas del antes y
+del después están en `docs/hito3/pruebas/capturas/`.
 
 **Qué descartamos.** Cambiar otras pantallas. P1, P3 y P4 terminaron las tres tareas sin ayuda, el SUS
-promedio de las cuatro pruebas es 83,8 y nadie pidió otro cambio; inventar arreglos para llenar la
-tabla habría sido peor que reconocer que solo hubo un problema.
+promedio de las cinco pruebas es 86 y nadie pidió otro cambio; inventar un tercer arreglo para llenar
+la tabla habría sido peor que reconocer que hubo dos problemas, los dos en el pago.
 
 **Por qué.** Nosotros leíamos el texto de las tarjetas y nos parecía suficiente: sabíamos qué número
 escribir. Quien llega por primera vez no sabe que debe copiar un número de 16 cifras de un párrafo, ni
-en qué orden van tarjeta, cupón y botón. Eso solo se vio mirando a alguien usarla.
-
-**Lo que faltó.** Se hicieron cuatro de las cinco pruebas (P1 a P4); P5 no alcanzó antes del cierre.
+en qué orden van tarjeta, cupón y botón. Eso solo se vio mirando a alguien usarla. Y nosotros veíamos el pago confirmarse en local en dos segundos; en Render, con pagos dormido, tarda
+hasta un minuto, y sin nada que hacer la persona creía que no había funcionado.
 
 ### 7 · Los dos proveedores de IA y cómo se cambia de uno a otro
 
