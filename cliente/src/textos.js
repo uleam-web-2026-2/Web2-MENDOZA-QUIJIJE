@@ -94,6 +94,8 @@ export const textos = {
     cuponBien: 'Cupón aplicado: 10 % menos.',
     cuponMal: 'Ese cupón no existe.',
     tarjetaMal: 'Usa una de las dos tarjetas de demostración.',
+    usarDemo: 'Llenar con la tarjeta que sale aprobada',
+    pasos: 'Pasos: 1) llena la tarjeta con el botón, 2) aplica el cupón si tienes uno, 3) toca «Pagar».',
   },
 
   transferencia: {

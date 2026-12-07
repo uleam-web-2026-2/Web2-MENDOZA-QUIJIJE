@@ -3,7 +3,7 @@
 // GET /inscripciones/{id}/pago. Nunca se cobra dinero real.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowRight, LoaderCircle, ShieldCheck, Tag } from 'lucide-react'
+import { ArrowRight, CreditCard, LoaderCircle, ShieldCheck, Tag } from 'lucide-react'
 import { api, despertarPagos } from '../api'
 import { useCarga } from '../useCarga'
 import { textos } from '../textos'
@@ -94,6 +94,20 @@ function Formulario({ inscripcion, evento }) {
           {t.aviso}
         </p>
         <p className="mt-1 text-tenue">{t.tarjetas}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setTarjeta(enGrupos(DEMO[0]))
+            setVence('12/29')
+            setCvv('123')
+            setError(null)
+          }}
+          className="boton-secundario mt-3"
+        >
+          <CreditCard className="h-4 w-4" aria-hidden="true" />
+          {t.usarDemo}
+        </button>
+        <p className="mt-2 text-xs text-tenue">{t.pasos}</p>
       </div>
       <div>
         <label htmlFor="tarjeta" className="etiqueta">Número de tarjeta</label>
