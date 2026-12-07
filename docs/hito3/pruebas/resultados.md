@@ -42,5 +42,5 @@ personas de «Lo vieron». Cada commit es posterior a la prueba y toca archivos 
 | --- | --- | --- | --- | --- |
 | No entendía cómo pagar | P2 | En el pago, un botón «Llenar con la tarjeta que sale aprobada» llena tarjeta, vencimiento y CVV, y debajo se leen los tres pasos: llenar la tarjeta, aplicar el cupón y tocar «Pagar» (`cliente/src/pantallas/Pago.jsx`, `cliente/src/textos.js`) | `6a8cb8d` | `capturas/antes_pago.png` / `capturas/despues_pago.png` |
 
-Fue el único problema que vimos: P1, P3 y P4 terminaron las tres tareas sin ayuda y respondieron «nada»
-, «no tuvo dificultades» o «no fue confuso». No agregamos cambios que ninguna persona pidió solo para llenar filas.
+Fue el único problema que vimos: P1, P3 y P4 terminaron las tres tareas sin ayuda y respondieron
+«nada», «no tuvo dificultades» o «no fue confuso». No agregamos cambios que ninguna persona pidió solo para llenar filas.
