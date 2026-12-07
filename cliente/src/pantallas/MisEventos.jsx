@@ -7,7 +7,7 @@ import { useAvisos } from '../avisos'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
 import { Momentos } from '../componentes/Momentos'
-import { Encabezado, TarjetaEvento } from '../componentes/Piezas'
+import { BotonCompartir, Encabezado, TarjetaEvento } from '../componentes/Piezas'
 
 export default function MisEventos() {
   const sesion = useSesion()
@@ -48,11 +48,12 @@ export default function MisEventos() {
                   </p>
                   <Link to={`/eventos/${e.id}/inscritos`} className="boton-principal boton-chico">
                     Ver inscritos
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 max-sm:hidden" aria-hidden="true" />
                   </Link>
                   <Link to={`/eventos/${e.id}`} className="boton-secundario boton-chico">
                     Ver evento
                   </Link>
+                  <BotonCompartir evento={e} className="ml-auto" />
                 </TarjetaEvento>
               )
             })}

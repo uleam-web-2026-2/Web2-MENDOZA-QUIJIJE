@@ -1,7 +1,8 @@
 // Piezas que se repiten: encabezado editorial, icono del deporte, etiqueta de
 // estado, fila de evento y el guardián de cada rol.
+import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { ArrowRight, CalendarDays, CircleDot, Goal, MapPin, Target, Trophy, Waves } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, CircleDot, Goal, MapPin, Share2, Target, Trophy, Waves } from 'lucide-react'
 import { DEPORTES, ESTADOS, NIVELES, fechaHora, precio } from '../formato'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
@@ -101,6 +102,45 @@ export function TarjetaEvento({ evento, a, children }) {
       </div>
       {children && <div className="relative z-[3] flex flex-wrap gap-2 border-t border-linea px-5 py-4">{children}</div>}
     </li>
+  )
+}
+
+// Compartir un evento: en el celular abre el menú del teléfono (WhatsApp,
+// Instagram…); si el navegador no lo tiene, copia el enlace. El enlace lleva
+// ?ref=compartido, así quien llega por él cuenta en el embudo y ve el cupón.
+export function BotonCompartir({ evento, className = '' }) {
+  const [copiado, setCopiado] = useState(false)
+  const url = `${window.location.origin}/eventos/${evento.id}?ref=compartido`
+
+  const compartir = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: evento.titulo, text: `${evento.titulo} · ${fechaHora(evento.inicio)}. Reserva tu cupo en EventoSports:`, url })
+        return
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2500)
+    } catch {
+      window.prompt('Copia el enlace del evento:', url)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={compartir}
+      title={copiado ? 'Enlace copiado' : 'Compartir el evento'}
+      aria-label={copiado ? 'Enlace copiado' : `Compartir ${evento.titulo}`}
+      className={`boton-secundario boton-chico ${copiado ? 'border-marca text-marca-tinta' : 'w-[38px] px-0'} ${className}`}
+    >
+      {copiado ? <Check className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+      {copiado && <span>Copiado</span>}
+    </button>
   )
 }
 
