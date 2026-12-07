@@ -24,7 +24,7 @@ Los cinco structs del modelo están en la [sección 4 de la ficha](hito1_ficha_d
 │           ├── manejadores.go            los seis endpoints de la sección 7, con datos en memoria
 │           ├── rutas.go                  registro de rutas y verbos
 │           └── manejadores_test.go       pruebas con httptest que corren sin base de datos
-└── Documentacion/
+└── docs/anteriores/hito1/
     ├── hito1_ficha_del_negocio.md
     ├── hito1_addendum.md
     ├── hito1_presentacion.pptx

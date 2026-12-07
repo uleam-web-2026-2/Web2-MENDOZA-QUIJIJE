@@ -302,7 +302,7 @@ Identificación en la versión original del hito 1 (sustituida por JWT en el hit
 
 ## Actualización del mapa para el Hito 2
 
-El mapa anterior conserva el diseño original del hito 1. La implementación actual usa JWT, PostgreSQL y las capas de `servidor/internal/`. El contrato vigente es `docs/openapi.yaml`; la matriz completa está en `docs/hito2_hoja.md`. La transición prohibida ahora devuelve **422**. Los structs vigentes están en `servidor/internal/modelo/modelos.go`; el modelo de negocio y sus relaciones se conservan. La tabla `cuentas` se agregó exclusivamente para el login, separada de `usuarios`.
+El mapa anterior conserva el diseño original del hito 1. La implementación actual usa JWT, PostgreSQL y las capas de `servidor/internal/`. El contrato vigente es `docs/openapi.yaml`; la matriz completa está en `docs/anteriores/hito2/hoja.md`. La transición prohibida ahora devuelve **422**. Los structs vigentes están en `servidor/internal/modelo/modelos.go`; el modelo de negocio y sus relaciones se conservan. La tabla `cuentas` se agregó exclusivamente para el login, separada de `usuarios`.
 
 | Operación adicional | Estado | Motivo |
 |---|---|---|

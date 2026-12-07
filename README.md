@@ -1,84 +1,78 @@
-# EventoSports · Hito 2
+# EventoSports
 
-Sebastián Mendoza y Evelin Quijije · Grupo E · Aplicaciones Web II A.
+Plataforma de eventos deportivos de Manabí: los organizadores publican partidos y torneos de fútbol, pádel, tenis, básquet y natación, y los jugadores reservan su cupo y pagan.
 
-La entrega técnica reúne PostgreSQL, autenticación JWT, permisos, estados y pruebas del taller S7 con la separación en capas de la semana 8. La demostración usa una colección de Bruno preparada para responder **401 → 200 → 200 → 403 → 200 → 422**.
+Carlos Sebastián Mendoza Avellán y Evelin Quijije Bailon · Grupo E · Aplicaciones Web II A · ULEAM 2026-2.
 
-El enunciado oficial pide una demostración en vivo de cinco minutos y especifica que **no hay diapositivas**. Si un integrante falta, la persona presente realiza las cinco demostraciones y responde las dos preguntas.
+## Dónde está publicado
 
-## Inicio rápido
+| Pieza | Dirección |
+| --- | --- |
+| Cliente web | https://eventosports-web.onrender.com |
+| API | https://eventosports.onrender.com (`GET /salud`) |
+| Pagos (microservicio) | https://eventosports-pagos.onrender.com (`GET /salud`) |
+| Servidor MCP | https://eventosports.onrender.com/mcp (con `Authorization: Bearer <token>`) |
+| Contrato de la API | https://eventosports-web.onrender.com/api.html |
+| Aviso de privacidad | https://eventosports-web.onrender.com/privacidad.html |
 
-Desde la raíz, en una terminal:
+Render publica desde la rama `despliegue`; la base de datos está en Neon (PostgreSQL). El plan gratis duerme los servicios: la primera petición puede tardar un minuto.
+
+Usuarios inventados para la demostración: `luis` / `luis-2026` (organizador, dueño de los eventos del catálogo), `ana` / `ana-2026` y `eva` / `eva-2026` (jugadores). Cualquiera puede crear su cuenta de jugador en `/registro`.
+
+## Qué hace
+
+- **Jugador:** busca eventos por deporte, nivel, categoría (masculino, femenino o mixto), ciudad y día, o escribiendo una frase («fútbol casual el sábado en Manta») que la IA convierte en filtros. Se inscribe, paga con tarjeta de demostración o por transferencia, y recibe avisos en vivo.
+- **Organizador:** publica eventos en sus sedes, ve los inscritos, verifica comprobantes de transferencia y mira sus reportes.
+- **Estados de una inscripción:** `reservada` → `pago_por_verificar` → `confirmada`, o `cancelada`. Desde `cancelada` no se vuelve (422).
+
+## Cómo está hecho
+
+| Carpeta | Qué es |
+| --- | --- |
+| `cliente/` | Aplicación web (Vite + React 19 + Tailwind 4), sitio estático. Ver `cliente/LEEME.md` |
+| `servidor/` | API en Go (chi, GORM, PostgreSQL): REST, GraphQL para los reportes, WebSocket para los avisos, IA y servidor MCP |
+| `pagos/` | Microservicio de cobros en Go, con su propia base. Habla con la API solo por la cola |
+| `docs/` | Contrato, decisiones, despliegue y la hoja del hito 3 |
+| `compose.yaml` | Todo en una máquina: la base (con la cola), la API y pagos |
+
+Capas del servidor (`servidor/internal/`): `eventosports/` recibe HTTP y traduce errores a códigos; `negocio/` tiene los casos de uso y las reglas (no conoce HTTP ni GORM); `datos/` hace las consultas, transacciones y migraciones; `modelo/` tiene las entidades. Además: `sesion/` (JWT y bcrypt), `cola/` (la tabla de pendientes), `reportes/` (GraphQL), `asistente/` y `modelos/` (la IA con Gemini o Groq) y `herramientas/` (MCP).
+
+**Pagos:** la API no llama a pagos. Guarda la solicitud y el mensaje `cobro_pedido` en la misma transacción, en la tabla `cola_mensajes`; pagos lo toma, cobra una sola vez (clave de idempotencia) y responde con `cobro_resuelto`. Tarjetas de demostración: 4242 4242 4242 4242 (aprobada) y 4000 0000 0000 0002 (rechazada). Cupón `BIENVENIDA10`: 10 %, una vez por jugador.
+
+## Cómo correrlo en una máquina
+
+Con Docker, desde la raíz:
 
 ```powershell
-cd servidor
-powershell -ExecutionPolicy Bypass -File scripts/preparar-entorno.ps1
-docker compose up -d --wait db
-go run . -migrar
-go run .
+Copy-Item .env.example .env   # y poner las claves (solo letras y números)
+docker compose up --build
 ```
 
-`go run . -migrar` se conecta con el dueño de las tablas (`MIGRACION_DATABASE_URL`), crea o cambia las tablas, siembra los ejemplos y deja al usuario de la API (`eventosports_api`, el de `DATABASE_URL`) con los permisos justos. Hay que correrlo la primera vez y cada vez que cambie un modelo; `go run .` ya no migra (taller 12, reto).
-
-Se conserva el único contenedor PostgreSQL de EventoSports, en `localhost:5433`. No se agregaron servicios nuevos para el Hito 2. El servidor corre en `http://localhost:8080`. `.env` guarda la conexión y el secreto JWT local y está excluido de Git.
-
-Con `DEMO_SEED=true`: Ana (`ana` / `ana-2026`) es jugador y Luis (`luis` / `luis-2026`) es organizador. Son credenciales inventadas de la demostración; las contraseñas se guardan con bcrypt.
-
-## Verificación completa
-
-Con la API encendida, desde otra terminal en la raíz:
+API en http://localhost:8080 y pagos en http://localhost:8091. El cliente se corre aparte:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File servidor/scripts/verificar-hito2.ps1
+cd cliente
+npm install
+npm run dev   # http://localhost:5173, con VITE_API_URL=http://localhost:8080 en cliente/.env.local
 ```
 
-El script valida el contrato, corre las pruebas, revisa y compila Go, y ejecuta la colección real de Bruno. Exige configuración de base para que la integración no se omita silenciosamente.
+Sin Docker, con un PostgreSQL propio: `cd servidor`, `go run . -migrar` (con el dueño de la base en `MIGRACION_DATABASE_URL`) y después `go run .`. Las variables están en `servidor/.env.example` y `pagos/.env.example`.
 
-Si el puerto 8080 ya está ocupado, iniciar la API con un puerto libre, por ejemplo `$env:PORT='18080'; go run .` desde `servidor/`, y pasar su dirección al verificador: `powershell -ExecutionPolicy Bypass -File servidor/scripts/verificar-hito2.ps1 -ApiBaseUrl http://localhost:18080`.
+Pruebas: `go test ./...` en `servidor/` y en `pagos/`. La integración continua (`.github/workflows/integracion.yml`) corre `go vet`, `go test` y `govulncheck` en cada push.
 
-También se puede abrir `docs/hito2_bruno/` en el cliente de Bruno, seleccionar **Local**, enviar la petición **0** antes del turno y luego enviar **1 a 6** en orden. La preparación crea registros nuevos y conserva los IDs y tokens solo en variables de ejecución. No hay que pegar tokens ni modificar archivos durante el turno. Si se repite la 5 sobre el mismo registro ya confirmado devuelve 422; ejecutar de nuevo la 0 prepara otro ensayo.
+## Documentos
 
-## Entregables
-
-| Archivo o carpeta | Contenido |
-|---|---|
-| `docs/openapi.yaml` | Contrato completo, seguridad y operaciones futuras marcadas `(plan)` |
-| `docs/api.html` | Documentación generada del contrato |
-| `redocly.yaml` | Reglas del curso, con `security-defined` activo |
-| `docs/hito2_hoja.md` y `docs/hito2_hoja.html` | Hoja breve y versión imprimible en una página A4 |
-| `docs/hito2_bruno/` | Siete peticiones 0–6, entorno Local y comprobaciones |
-| `docs/hito2_capturas/` | Imágenes del informe de respuestas reales y pruebas; reporte JSON sin JWT |
-| `docs/decisiones.md` | Sección «Semana 8 · estructura», alcance y decisiones |
-| `docs/hito2_guion.md` | Preparación, cinco minutos y seis preguntas para practicar |
-| `docs/README_taller_s7.md` | Explicación histórica del taller S7, antes de las capas |
-
-## Capas
-
-- `servidor/internal/eventosports/`: HTTP y rutas; no consulta la base.
-- `servidor/internal/negocio/`: casos de uso, interfaces y reglas; no conoce HTTP ni GORM.
-- `servidor/internal/datos/`: consultas, transacciones y migración PostgreSQL.
-- `servidor/internal/modelo/`: cinco entidades y relaciones.
-- `servidor/internal/sesion/`: código de sesión del docente, bcrypt, JWT y guardias.
-- `servidor/internal/configuracion/`: lectura de variables.
-
-Para la demostración 5, abrir **`eventosports/estado.go`** y **`negocio/estados.go`**. El primero recibe y responde; el segundo decide las transiciones sin HTTP. La conexión entre interfaces e implementación se arma en `main.go`.
-
-Se añadió `GET /inscripciones/{id}` para consultar individualmente la entidad principal. Las rutas futuras de perfiles, sedes y pagos solo se documentaron: no se implementó una tercera entidad. El PATCH conserva los permisos por transición de la ficha; verificar un pago es exclusivo del organizador dueño.
-
-## Qué se comprobó
-
-- `go test ./... -count=1`: pruebas de seguridad, tres integraciones PostgreSQL y regla pura aprobadas, sin omitir la integración local.
-- `go vet ./...` y `go build ./...`: correctos.
-- Redocly: contrato válido sin errores ni avisos.
-- Bruno CLI 4.3.0: **7 peticiones aprobadas y 9 comprobaciones correctas** contra el servidor reorganizado.
-- Los respaldos visuales se generaron a partir de esa ejecución real; su README explica el origen y la ocultación de JWT. No son capturas de la interfaz del cliente Bruno.
-
-## Antes de entregar
-
-La parte técnica está preparada para ensayar. Todavía deben revisar y explicar el código, ensayar los cinco minutos con la computadora de la demostración, crear los commits propios de ambos integrantes y comprobar el push al repositorio de la organización antes del cierre. No se hicieron commits ni push automáticamente.
-
-Para Web II A, según el enunciado: cierre **29 de octubre de 2026 a las 23:59** y demostración **30 de octubre a las 09:00**, según el orden del docente. Una ejecución rápida del CLI no reemplaza el ensayo oral de ambos integrantes.
+| Archivo | Contenido |
+| --- | --- |
+| `docs/hito3_hoja.md` | Hoja del hito 3: direcciones, pantallas, matriz rol × ruta, mensajes, avisos, reportes, IA, MCP y embudo |
+| `docs/hito3_declaracion.md` | Plataforma del cliente y contrato de los mensajes de pagos |
+| `docs/decisiones.md` | Las decisiones de cada semana y del hito 3, con sus razones |
+| `docs/despliegue.md` | Neon, Render, variables, migración y catálogo de canchas |
+| `docs/openapi.yaml` y `docs/api.html` | Contrato de la API y su versión navegable |
+| `docs/esquema.graphql` | Esquema de los reportes |
+| `docs/hito3/` | Esquema SQL, consultas del embudo y de reportes, pruebas con usuarios y publicación en redes |
+| `docs/anteriores/` | Entregas anteriores: hito 1 (ficha del negocio), hito 2 (colección de Bruno y capturas) y las evidencias de los talleres 12 y 13 que cita `decisiones.md` |
 
 ## Uso de IA
 
-La integración S7, las capas, las pruebas y los materiales de preparación se realizaron con asistencia de Codex. El código de tokens y guardia procede del material docente. La declaración y el detalle de decisiones están en `docs/decisiones.md`.
+Hito 1 y 2: con asistencia de Codex. Talleres 12 y 13 e hito 3: hecho en conjunto por Sebastián y Claude Code (Claude Opus 5.5). El código de tokens y guardia viene del material docente. El detalle está al final de cada sección de `docs/decisiones.md`.

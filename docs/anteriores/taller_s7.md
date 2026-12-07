@@ -264,7 +264,7 @@ El taller S7 aporta la base funcional. Antes de afirmar que el Hito 2 está term
 
 1. Aplicar la guía de semana 8: separar consultas a datos de los manejadores y aislar por completo la regla de negocio de HTTP.
 2. Explicarlo en `docs/decisiones.md`, sección «Semana 8 · estructura».
-3. Preparar `docs/hito2_hoja.md`, la colección `docs/hito2_bruno/` y las capturas `docs/hito2_capturas/`.
+3. Preparar `docs/anteriores/hito2/hoja.md`, la colección `docs/anteriores/hito2/bruno/` y las capturas `docs/anteriores/hito2/capturas/`.
 4. Revisar el contrato contra cualquier cambio del mapa del hito 1 y marcar como «(plan)» las operaciones futuras que corresponda agregar.
 5. Adaptar y ensayar las seis peticiones de la demostración en Bruno. Nuestro PATCH usa permisos por transición, no un único rol para todos los cambios; el caso elegido es verificar un pago, exclusivo del organizador.
 6. Ensayar con reloj, preparar las respuestas individuales y tener commits reales de ambos integrantes.

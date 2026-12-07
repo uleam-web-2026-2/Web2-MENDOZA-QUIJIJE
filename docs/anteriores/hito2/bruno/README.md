@@ -18,7 +18,7 @@ La 5 consume el estado de la inscripción: repetirla devuelve 422. Para ensayar 
 Desde la raíz del repositorio:
 
 ```powershell
-cd docs/hito2_bruno
+cd docs/anteriores/hito2/bruno
 npx --yes @usebruno/cli@4.3.0 run --env Local --bail
 ```
 

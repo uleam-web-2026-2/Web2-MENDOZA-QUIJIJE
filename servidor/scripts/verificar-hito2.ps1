@@ -23,7 +23,7 @@ try {
     Write-Host "4/5 Compilando..."
     & go build ./...
     if ($LASTEXITCODE -ne 0) { throw "Fallo la compilacion" }
-    Set-Location (Join-Path $raiz "docs/hito2_bruno")
+    Set-Location (Join-Path $raiz "docs/anteriores/hito2/bruno")
     Write-Host "5/5 Ejecutando peticiones Bruno (la API debe estar encendida)..."
     & npx.cmd --yes @usebruno/cli@4.3.0 run --env Local --env-var "baseUrl=$ApiBaseUrl" --bail
     if ($LASTEXITCODE -ne 0) { throw "Fallo la coleccion de Bruno" }

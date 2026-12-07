@@ -3,3 +3,6 @@
 !.env.example
 *.exe
 work/
+
+# Copias de trabajo de Claude Code (worktrees), nunca van al repositorio
+.claude/

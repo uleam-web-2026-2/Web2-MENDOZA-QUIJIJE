@@ -10,7 +10,7 @@
 | 6 transición prohibida | 422 | 422 | 422 |
 
 **Antes (taller 11).** Corrida el 20/11/2026 con `go run .` en el puerto 8080 y la colección
-`docs/hito2_bruno` desde Bruno CLI 4.3.0 (`npx --yes @usebruno/cli@4.3.0 run --env Local --bail`).
+`docs/anteriores/hito2/bruno` desde Bruno CLI 4.3.0 (`npx --yes @usebruno/cli@4.3.0 run --env Local --bail`).
 La petición 0 crea los registros nuevos, así que la 5 no gasta uno viejo. Salida completa:
 [`bruno_antes.txt`](bruno_antes.txt).
 

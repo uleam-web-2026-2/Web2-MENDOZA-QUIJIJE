@@ -1,6 +1,6 @@
 # Semana 12 · auditoría de inyección
 
-Búsqueda (desde la raíz del repositorio): `git grep -n -E -f docs/taller12/patrones.txt -- "*.go" ":(exclude)*_test.go"`.
+Búsqueda (desde la raíz del repositorio): `git grep -n -E -f docs/anteriores/taller12/patrones.txt -- "*.go" ":(exclude)*_test.go"`.
 Salida completa en `auditoria.txt` (27 líneas). Todas las rutas empiezan en `servidor/internal/` salvo `servidor/main.go`.
 
 | Línea | ¿Arma SQL? | ¿Llega texto del cliente? | ¿Va aparte? | Qué hicimos |

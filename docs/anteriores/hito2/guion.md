@@ -12,7 +12,7 @@ El enunciado oficial establece una demostración en vivo de cinco minutos y espe
 - Deja lista otra terminal en `servidor/` para `go test ./...`.
 - Abre `servidor/internal/eventosports/estado.go`, `servidor/internal/negocio/estados.go` y `docs/decisiones.md`.
 - Si el puerto 8080 está ocupado, arranca el servidor en uno libre, por ejemplo `$env:PORT='18080'; go run .`, y usa ese mismo puerto en la colección.
-- Ten preparadas las capturas de respaldo en `docs/hito2_capturas/`. No muestres ni copies el valor del JWT.
+- Ten preparadas las capturas de respaldo en `docs/anteriores/hito2/capturas/`. No muestres ni copies el valor del JWT.
 
 ## Demostración, minuto a minuto
 
