@@ -181,7 +181,7 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 | Umami Cloud | _(pendiente)_ | — | — |
 | Red social | _(pendiente)_ | — | — |
 
-Capturas: `docs/hito3/red_social/`.
+Capturas: `docs/hito3/red_social/` (el estado de WhatsApp y la publicación de Instagram; falta la de Umami y la del embudo).
 
 ## 9 · El cambio anunciado
 
