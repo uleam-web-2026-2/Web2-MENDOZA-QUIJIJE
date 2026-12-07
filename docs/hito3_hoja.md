@@ -205,7 +205,7 @@ Capturas en `docs/hito3/red_social/`: `whatsapp_estado.png`, `instagram_publicac
 El pedido: pagar con DeUna y en efectivo, dentro de la API principal. Qué se hizo y cómo se muestra
 en vivo: `docs/hito3/cambio_del_cliente.md`.
 
-- Pull request: _(se completa al abrirlo)_ · rama `cambio-del-cliente` · predicción en
+- Pull request: [#1 «Cambio del cliente»](https://github.com/uleam-web-2026-2/Web2-MENDOZA-QUIJIJE/pull/1), abierto hacia `main` y sin fusionar · rama `cambio-del-cliente` · predicción en
   `docs/hito3/prediccion.md` (commit `74666d7`, subido solo y antes que el código).
 - Parte medida (criterios 8 y 9): commit `7dc63f2`, cerrada con `docs/hito3/listos-8-9.md`
   (`94a4717`). DeUna (criterios 1 a 7) va después, en `9ad0fb9`.
@@ -238,6 +238,6 @@ además `negocio/reportes.go`, `reportes/reportes.go`, `reportes/esquema.graphql
 ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez ·
 ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 ·
 ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario ·
-☐ Pull request del cambio con su predicción · ☑ Integración continua en verde
+☑ Pull request del cambio con su predicción · ☑ Integración continua en verde
 
 La declaración de la plataforma y del contrato de los mensajes está en `docs/hito3_declaracion.md`.
