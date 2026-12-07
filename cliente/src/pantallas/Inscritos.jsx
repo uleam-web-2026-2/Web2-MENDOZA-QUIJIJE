@@ -65,7 +65,13 @@ export default function Inscritos() {
                     <span className="etiqueta-num pt-1 text-[.8rem]">{String(n + 1).padStart(2, '0')}</span>
                     <div className="min-w-0 space-y-4">
                       <div>
-                        <p className="titulo-fila">{i.jugador?.nombre || `Jugador ${i.jugador_id}`}</p>
+                        {/* En el celular el estado va junto al nombre; en pantalla ancha, a la derecha. */}
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="titulo-fila">{i.jugador?.nombre || `Jugador ${i.jugador_id}`}</p>
+                          <span className="md:hidden">
+                            <EtiquetaEstado estado={i.estado} />
+                          </span>
+                        </div>
                         <p className="mt-2 text-[.95rem] text-tenue">Inscrito el {fechaCorta(i.creado)}</p>
                       </div>
                       {i.ultimo_pago && (
@@ -77,10 +83,10 @@ export default function Inscritos() {
                       )}
                       <Acciones inscripcion={i} evento={evento} rol="organizador" alCambiar={() => carga.refrescar()} />
                       <Link to={`/inscripciones/${i.id}`} className="enlace inline-block text-sm">
-                        Ver detalle y pago con tarjeta
+                        Ver detalle del pago
                       </Link>
                     </div>
-                    <div className="col-start-2 md:col-start-auto">
+                    <div className="max-md:hidden">
                       <EtiquetaEstado estado={i.estado} />
                     </div>
                   </div>
