@@ -3,7 +3,8 @@
 La aplicación que usa la persona para llegar a la API: buscar eventos deportivos en Manabí, inscribirse, pagar y, si organiza, publicar eventos y ver sus reportes. Es una aplicación web (Vite + React) que se publica como sitio estático en Render.
 
 - **Cliente publicado:** https://eventosports-web.onrender.com
-- **API:** https://eventosports.onrender.com (contrato: `docs/openapi.yaml`, publicado como `api.html`)
+- **API:** https://eventosports.onrender.com
+- **Contrato publicado:** https://eventosports-web.onrender.com/api.html (se genera de `docs/openapi.yaml` y `npm run build` lo copia de `docs/api.html`)
 - **Aviso de privacidad:** https://eventosports-web.onrender.com/privacidad.html
 
 ## Por qué web
