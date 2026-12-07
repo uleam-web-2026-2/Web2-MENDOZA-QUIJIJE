@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"eventosports/internal/asistente"
 	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
 	"github.com/go-chi/chi/v5"
@@ -18,12 +19,21 @@ type Manejador struct {
 	// LimiteLogin va solo delante de POST /login (taller 12, punto 3).
 	// main.go pone el de httprate; si es nil, el login queda sin límite.
 	LimiteLogin func(http.Handler) http.Handler
+	// LimiteRegistro va solo delante de POST /registro (hito 3), aparte del
+	// de login: crear cuentas no le gasta los intentos de inicio de sesión.
+	LimiteRegistro func(http.Handler) http.Handler
 	// Avisos atiende GET /ws (taller 13). Si es nil, la ruta no existe.
 	Avisos *Avisos
 	// Vivo le pregunta a la base si responde, para GET /salud. main.go pone
 	// el PingContext de la conexión; así este paquete no importa database/sql.
 	// Si es nil, /salud solo dice que el programa está arriba.
 	Vivo func(context.Context) error
+	// Hito 3 · IA: Asistente atiende POST /eventos/interpretar y LimiteIA
+	// son sus usos por usuario y por hora. Si Asistente es nil, la ruta no existe.
+	Asistente *asistente.Asistente
+	LimiteIA  int
+	// Hito 3 · reportes: POST /graphql (paquete reportes). Si es nil, no existe.
+	Reportes http.Handler
 }
 
 func responder(w http.ResponseWriter, codigo int, cuerpo any) {
@@ -87,6 +97,14 @@ func (m *Manejador) listarEventos(w http.ResponseWriter, r *http.Request) {
 		responder(w, 200, v)
 	}
 }
+
+// listarSedes: el organizador elige la sede al crear un evento.
+func (m *Manejador) listarSedes(w http.ResponseWriter, r *http.Request) {
+	v, err := m.Servicio.ListarSedes(r.Context())
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
 func (m *Manejador) verEvento(w http.ResponseWriter, r *http.Request) {
 	id, ok := idRuta(w, r)
 	if !ok {
@@ -123,6 +141,12 @@ func (m *Manejador) verInscripcion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := m.Servicio.VerInscripcion(r.Context(), id, actor(r))
+	if !resultado(w, err) {
+		responder(w, 200, v)
+	}
+}
+func (m *Manejador) misInscripciones(w http.ResponseWriter, r *http.Request) {
+	v, err := m.Servicio.MisInscripciones(r.Context(), actor(r))
 	if !resultado(w, err) {
 		responder(w, 200, v)
 	}

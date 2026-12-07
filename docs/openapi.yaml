@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: EventoSports API
   version: 0.3.0
-  description: 'EventoSports - Hito 2: API organizada en capas con PostgreSQL y JWT. Incluye las rutas del hito 1, consulta individual de Inscripcion y planes de perfiles, sedes y pagos. Las operaciones con summary terminado en (plan) no estan implementadas; no son parte del recorrido en vivo.'
+  description: 'EventoSports - Hito 3: eventos deportivos en Manabi con inscripcion, pago por transferencia o con tarjeta de prueba, registro con el origen del embudo y avisos por WebSocket (GET /ws?token=...). El pago con tarjeta no llama al microservicio de pagos: deja el mensaje cobro_pedido en la cola (tabla cola_mensajes) y responde 202; el resultado llega con cobro_resuelto. Todas las rutas estan implementadas.'
   contact:
     name: Sebastian Mendoza y Evelin Quijije
 servers:
@@ -18,11 +18,15 @@ tags:
   - name: Sesion
     description: Inicio de sesion JWT
   - name: Usuarios
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Registro de cuentas nuevas, con el origen del embudo (?ref= del enlace)
   - name: Sedes
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Lugares donde se juegan los eventos
   - name: Pagos
-    description: Operaciones futuras del modelo de negocio, sin implementacion en este hito.
+    description: Pago con tarjeta de prueba, procesado por el microservicio de pagos a traves de la cola
+  - name: Reportes
+    description: Reportes del organizador por GraphQL (el esquema está en docs/esquema.graphql); el resto de la API es REST.
+  - name: Salud
+    description: Para Render y el programa de revision
 paths:
   /eventos:
     get:
@@ -98,6 +102,99 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventoNuevo'
+  /graphql:
+    post:
+      operationId: reportesGraphQL
+      summary: Reportes del organizador por GraphQL; solo organizador
+      description: >-
+        El esquema está en docs/esquema.graphql: inscripcionesPorEstado y
+        eventosMasPedidos(limite). Cada reporte trae solo los eventos de quien consulta.
+        Profundidad máxima de una consulta: 8; una más profunda responde 200 con errors y
+        sin data.
+      tags:
+        - Reportes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                variables:
+                  type: object
+                  additionalProperties: true
+            example:
+              query: '{ inscripcionesPorEstado { estado cantidad } eventosMasPedidos(limite: 5) { id titulo cupos inscritos confirmadas ocupacion porEstado { estado cantidad } } }'
+      responses:
+        '200':
+          description: La respuesta de GraphQL (data, o errors sin data si la consulta se rechaza)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type:
+                      - object
+                      - 'null'
+                    additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /eventos/interpretar:
+    post:
+      operationId: interpretarFrase
+      summary: Convierte una frase en un filtro de búsqueda sugerido (IA); no guarda nada
+      description: >-
+        Cualquier rol con sesión. Al modelo (Gemini o Groq, según PROVEEDOR_IA) va solo la
+        frase, con la fecha de hoy y las listas de deportes y niveles; lo que responde se
+        revisa contra esas listas antes de devolverlo. Un campo vacío no filtra. Límite de
+        20 usos por hora y por usuario (429); si el modelo no responde en 10 s, 503.
+      tags:
+        - Eventos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  maxLength: 300
+            example:
+              texto: fútbol casual el sábado en Manta
+      responses:
+        '200':
+          description: El filtro sugerido, para que la persona lo confirme en el buscador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429IA'
+        '503':
+          $ref: '#/components/responses/Error503'
   /eventos/{id}:
     parameters:
       - name: id
@@ -234,6 +331,7 @@ paths:
     post:
       operationId: iniciarSesion
       summary: Entrega un JWT a cambio de usuario y clave
+      description: 'Publica, con limite de 5 intentos por minuto por IP (el sexto recibe 429 con Retry-After). Un cuerpo sin usuario o sin clave responde 400, sin consultar la base.'
       tags:
         - Sesion
       responses:
@@ -247,6 +345,8 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
+        '429':
+          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
       requestBody:
@@ -255,6 +355,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Credenciales'
+            example:
+              usuario: ana
+              clave: ana-2026
       security: []
   /inscripciones/{id}:
     parameters:
@@ -287,59 +390,55 @@ paths:
           $ref: '#/components/responses/Error404'
         '500':
           $ref: '#/components/responses/Error500'
-  /usuarios:
-    get:
-      operationId: listarUsuarios
-      summary: Lista usuarios (plan)
-      tags:
-        - Usuarios
-      responses:
-        '200':
-          description: Operacion realizada
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Usuario'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '500':
-          $ref: '#/components/responses/Error500'
+  /registro:
     post:
-      operationId: crearUsuario
-      summary: Crea usuario del negocio (plan)
+      operationId: registrarse
+      summary: Crea una cuenta y entrega el token, como el inicio de sesion
+      description: 'Publica, con limite de 20 cuentas por hora por IP. Crea en una transaccion la cuenta, el perfil (mismo id, con el origen y si acepta contacto) y la fila del embudo. origen es el codigo ?ref= del enlace por el que llego la persona (sin el, directo; si no es un codigo, otro). llego es cuando abrio ese enlace; si falta, es futura o tiene mas de 90 dias, cuenta desde el registro. rol por defecto jugador.'
       tags:
         - Usuarios
-      responses:
-        '201':
-          description: Operacion realizada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Usuario'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '500':
-          $ref: '#/components/responses/Error500'
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UsuarioNuevo'
+              $ref: '#/components/schemas/Registro'
+            example:
+              usuario: maria.cedeno
+              clave: cancha-manta-26
+              correo: maria.cedeno@example.com
+              nombre: Maria Cedeno
+              rol: jugador
+              acepta_contacto: false
+              origen: tiktok
+              llego: '2026-12-06T10:15:00-05:00'
+      responses:
+        '201':
+          description: Cuenta creada; la sesion queda iniciada con el token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroHecho'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          description: El usuario o el correo ya tienen una cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
   /sedes:
     get:
       operationId: listarSedes
-      summary: Lista sedes (plan)
+      summary: Lista las sedes, por ciudad y nombre
+      description: 'Solo organizador: la usa el selector de sede al crear un evento. El jugador ve la sede dentro de cada evento.'
       tags:
         - Sedes
       responses:
@@ -357,48 +456,81 @@ paths:
           $ref: '#/components/responses/Error403'
         '500':
           $ref: '#/components/responses/Error500'
+  /inscripciones/{id}/pago:
+    parameters:
+      - name: id
+        in: path
+        description: Identificador de la inscripcion
+        required: true
+        schema:
+          type: integer
+          minimum: 1
     post:
-      operationId: crearSede
-      summary: Crea sede del negocio (plan)
+      operationId: pagarConTarjeta
+      summary: Pide el cobro con tarjeta de prueba; queda pendiente
+      description: 'Solo el jugador dueño de una inscripcion reservada de un evento con precio. Solo se aceptan las tarjetas de prueba 4242 4242 4242 4242 (se aprueba) y 4000 0000 0000 0002 (se rechaza); nunca se cobra dinero real. La API guarda la solicitud y deja cobro_pedido en la cola en una transaccion y responde 202 sin esperar a pagos. Si pagos esta apagado, el pago sigue pendiente y se cobra solo cuando vuelve. Aprobado, la inscripcion pasa a confirmada (su estado de pagado) y llega el aviso pago_aprobado; rechazado, sigue reservada y se puede volver a pagar.'
       tags:
-        - Sedes
+        - Pagos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagoTarjeta'
+            example:
+              tarjeta: 4242 4242 4242 4242
+              cupon: BIENVENIDA10
       responses:
-        '201':
-          description: Operacion realizada
+        '202':
+          description: El pago quedo pendiente
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Sede'
+                $ref: '#/components/schemas/SolicitudPago'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
         '422':
           $ref: '#/components/responses/Error422'
         '500':
           $ref: '#/components/responses/Error500'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SedeNueva'
-  /inscripciones/{id}/pagos:
-    parameters:
-      - name: id
-        in: path
-        description: Identificador del recurso
-        required: true
-        schema:
-          type: integer
-          minimum: 1
     get:
-      operationId: listarPagos
-      summary: Lista el historial de comprobantes (plan)
+      operationId: verPagoConTarjeta
+      summary: El ultimo pago con tarjeta de la inscripcion
+      description: Para el jugador dueño y el organizador del evento. Sirve si el aviso del WebSocket no llego.
       tags:
         - Pagos
+      responses:
+        '200':
+          description: El pago, con su estado (pendiente, aprobado o rechazado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudPago'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /inscripciones:
+    get:
+      operationId: misInscripciones
+      summary: Las inscripciones del jugador de la sesion, con su evento
+      description: Solo jugador; de la mas nueva a la mas vieja. El organizador recibe 403.
+      tags:
+        - Inscripciones
       responses:
         '200':
           description: Operacion realizada
@@ -407,49 +539,44 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Pago'
-        '400':
-          $ref: '#/components/responses/Error400'
+                  $ref: '#/components/schemas/MiInscripcion'
         '401':
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '422':
-          $ref: '#/components/responses/Error422'
         '500':
           $ref: '#/components/responses/Error500'
-    post:
-      operationId: crearPago
-      summary: Registra un comprobante independiente (plan)
+  /salud:
+    get:
+      operationId: salud
+      summary: Responde 200 si la API esta arriba y la base contesta
       tags:
-        - Pagos
+        - Salud
+      security: []
       responses:
-        '201':
-          description: Operacion realizada
+        '200':
+          description: Arriba
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Pago'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '500':
-          $ref: '#/components/responses/Error500'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PagoNuevo'
+                type: object
+                properties:
+                  estado:
+                    type: string
+                required:
+                  - estado
+        '405':
+          description: Metodo no permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: La base no contesta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     sesion:
@@ -477,6 +604,11 @@ components:
           type: string
         whatsapp:
           type: string
+        origen:
+          type: string
+          description: Codigo ?ref= por el que llego (directo si no hubo)
+        acepta_contacto:
+          type: boolean
       required:
         - id
       description: Modelo de usuario; las vistas resumidas pueden devolver solo id y nombre.
@@ -680,6 +812,28 @@ components:
           type: string
       required:
         - token
+    Sugerencia:
+      type: object
+      description: Filtro del buscador sugerido por la IA; un campo vacío no filtra.
+      required:
+        - deporte
+        - nivel
+        - ciudad
+        - fecha
+      properties:
+        deporte:
+          type: string
+          example: futbol
+        nivel:
+          type: string
+          example: casual
+        ciudad:
+          type: string
+          example: Manta
+        fecha:
+          type: string
+          description: Día, con el formato 2006-01-02 (hora de Ecuador), o vacío
+          example: '2026-12-12'
     Error:
       type: object
       properties:
@@ -712,55 +866,153 @@ components:
               $ref: '#/components/schemas/Pago'
           required:
             - jugador
-    UsuarioNuevo:
+    Registro:
       type: object
       properties:
-        nombre:
+        usuario:
           type: string
+          pattern: '^[a-z0-9][a-z0-9._-]{2,29}$'
+          description: Se guarda en minusculas
+        clave:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
         correo:
           type: string
           format: email
+          maxLength: 120
+        nombre:
+          type: string
+          maxLength: 60
+          description: Nombre para mostrar; si falta, el usuario
         rol:
           type: string
           enum:
             - jugador
             - organizador
-        ruc:
+          default: jugador
+        acepta_contacto:
+          type: boolean
+          default: false
+          description: Casilla opcional del registro
+        origen:
           type: string
-        whatsapp:
+          maxLength: 30
+          description: Codigo ?ref= del enlace (tiktok, instagram...)
+        llego:
           type: string
+          format: date-time
+          description: Cuando abrio el enlace con ?ref=
       required:
-        - nombre
+        - usuario
+        - clave
         - correo
+    RegistroHecho:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        usuario:
+          type: string
+        rol:
+          type: string
+          enum:
+            - jugador
+            - organizador
+        origen:
+          type: string
+        token:
+          type: string
+      required:
+        - id
+        - usuario
         - rol
-    SedeNueva:
+        - origen
+        - token
+    PagoTarjeta:
       type: object
       properties:
-        nombre:
+        tarjeta:
           type: string
-        ciudad:
+          description: Una de las dos tarjetas de prueba, con o sin espacios
+        cupon:
           type: string
-        referencia:
-          type: string
-        latitud:
-          type: number
-        longitud:
-          type: number
+          description: Opcional; lo aplica el microservicio de pagos (BIENVENIDA10 descuenta 10 %, una vez por jugador)
       required:
-        - nombre
-        - ciudad
-        - referencia
-    PagoNuevo:
+        - tarjeta
+    SolicitudPago:
       type: object
-      required:
-        - banco
-        - referencia
       properties:
-        banco:
+        id:
+          type: integer
+          minimum: 1
+        inscripcion_id:
+          type: integer
+          minimum: 1
+        monto:
+          type: integer
+          description: Centavos (250 = 2,50 USD)
+        cupon:
           type: string
-        referencia:
+        monto_cobrado:
+          type: integer
+          description: Centavos cobrados, con el cupon; 0 mientras esta pendiente o si se rechazo
+        tarjeta_final:
           type: string
-      description: El monto se obtiene del evento relacionado con la inscripcion.
+          description: Solo los 4 ultimos digitos
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - aprobado
+            - rechazado
+        motivo:
+          type: string
+        creado:
+          type: string
+          format: date-time
+        resuelto:
+          type: string
+          format: date-time
+      required:
+        - id
+        - inscripcion_id
+        - monto
+        - cupon
+        - monto_cobrado
+        - tarjeta_final
+        - estado
+        - motivo
+        - creado
+    MiInscripcion:
+      allOf:
+        - $ref: '#/components/schemas/Inscripcion'
+        - type: object
+          properties:
+            evento:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                deporte:
+                  type: string
+                inicio:
+                  type: string
+                  format: date-time
+                precio:
+                  type: number
+              required:
+                - id
+                - titulo
+                - deporte
+                - inicio
+                - precio
+          required:
+            - evento
   responses:
     Error400:
       description: ID o JSON mal formado
@@ -794,6 +1046,34 @@ components:
             $ref: '#/components/schemas/Error'
     Error422:
       description: Estado desconocido, transicion prohibida o datos que incumplen una regla de validacion
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429:
+      description: Demasiados intentos desde la misma IP; vuelva a intentar despues de Retry-After
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429IA:
+      description: Pasó el límite de uso del asistente (20 por hora y por usuario)
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error503:
+      description: El asistente no está disponible; los filtros a mano siguen funcionando
       content:
         application/json:
           schema:

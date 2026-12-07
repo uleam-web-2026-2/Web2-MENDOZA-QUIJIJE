@@ -1,0 +1,5 @@
+# Nada de secretos ni binarios dentro de la imagen.
+.env
+.env.*
+!.env.example
+*.exe

@@ -9,11 +9,29 @@ import (
 
 // Migrar crea todas las entidades, incluso las que aun no tienen endpoints.
 func Migrar(db *gorm.DB) error {
-	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}); err != nil {
+	if err := db.AutoMigrate(&sesion.Usuario{}, &modelo.Usuario{}, &modelo.Sede{}, &modelo.Evento{}, &modelo.Inscripcion{}, &modelo.Pago{}, &modelo.Embudo{}, &modelo.SolicitudPago{}); err != nil {
 		return err
 	}
-	// Una cancelacion permite otra reserva; dos inscripciones activas no.
-	return db.Exec("CREATE UNIQUE INDEX IF NOT EXISTS inscripcion_activa_unica ON inscripciones (evento_id, jugador_id) WHERE estado <> 'cancelada'").Error
+	for _, orden := range []string{
+		// Una cancelacion permite otra reserva; dos inscripciones activas no.
+		"CREATE UNIQUE INDEX IF NOT EXISTS inscripcion_activa_unica ON inscripciones (evento_id, jugador_id) WHERE estado <> 'cancelada'",
+		// Hito 3 · la cola: una tabla de pendientes en la base de la API. La
+		// API deja cobro_pedido y lee cobro_resuelto; pagos, al revés, con su
+		// propio usuario (pagos_cola), que no ve ninguna otra tabla.
+		`CREATE TABLE IF NOT EXISTS cola_mensajes (
+			id           bigserial PRIMARY KEY,
+			tema         text NOT NULL,
+			cuerpo       jsonb NOT NULL,
+			creado_en    timestamptz NOT NULL DEFAULT now(),
+			procesado_en timestamptz
+		)`,
+		"CREATE INDEX IF NOT EXISTS cola_mensajes_pendientes ON cola_mensajes (tema, id) WHERE procesado_en IS NULL",
+	} {
+		if err := db.Exec(orden).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SembrarDemo solo se invoca con DEMO_SEED=true. No borra reservas ni pagos.
@@ -51,8 +69,14 @@ func SembrarDemo(db *gorm.DB) error {
 			}
 		}
 		// Los ejemplos usan IDs fijos; el siguiente INSERT debe continuar despues del maximo.
-		for _, tabla := range []string{"usuarios", "sedes", "eventos"} {
-			if err := tx.Exec("SELECT setval(pg_get_serial_sequence('" + tabla + "', 'id'), COALESCE((SELECT MAX(id) FROM " + tabla + "), 1))").Error; err != nil {
+		// Una orden completa y fija por tabla: el nombre de la tabla no se
+		// pega con + (la rúbrica 2.5 no acepta SQL armado concatenando).
+		for _, orden := range []string{
+			"SELECT setval(pg_get_serial_sequence('usuarios', 'id'), COALESCE((SELECT MAX(id) FROM usuarios), 1))",
+			"SELECT setval(pg_get_serial_sequence('sedes', 'id'), COALESCE((SELECT MAX(id) FROM sedes), 1))",
+			"SELECT setval(pg_get_serial_sequence('eventos', 'id'), COALESCE((SELECT MAX(id) FROM eventos), 1))",
+		} {
+			if err := tx.Exec(orden).Error; err != nil {
 				return err
 			}
 		}

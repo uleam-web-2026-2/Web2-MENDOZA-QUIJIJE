@@ -16,8 +16,9 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// Reto del taller 13: al crear una inscripción, los organizadores
-// conectados reciben un aviso; los jugadores no, tampoco quien la creó.
+// Al crear una inscripción, el organizador dueño del evento recibe un
+// aviso; los otros organizadores no, ni los jugadores, ni quien la creó.
+// (En el reto del taller 13 les llegaba a todos los organizadores.)
 
 // marta es una segunda organizadora, solo de esta prueba.
 var marta = sesion.Usuario{ID: 4, Nombre: "marta", Rol: sesion.RolOrganizador}
@@ -48,7 +49,7 @@ func (o *operacionReto) CrearInscripcion(i *modelo.Inscripcion) error { i.ID = 9
 // la http:// y los avisos.
 func servidorDelReto(t *testing.T) (string, string, *Avisos) {
 	t.Helper()
-	avisos := NuevosAvisos(tokensDePrueba, []string{origenDePrueba}, sesion.RolOrganizador) // igual que main.go
+	avisos := NuevosAvisos(tokensDePrueba, []string{origenDePrueba}) // igual que main.go
 	servicio := &negocio.Servicio{Almacen: &almacenReto{ev: modelo.Evento{ID: 31, OrganizadorID: luis.ID, Cupos: 14, Precio: 2.5, Inicio: time.Now().Add(10 * 24 * time.Hour)}}}
 	servicio.AvisarCon(avisos)
 	r := chi.NewRouter()
@@ -86,7 +87,7 @@ func leerAviso(t *testing.T, c *websocket.Conn, quien string) negocio.Aviso {
 	return av
 }
 
-func TestRetoAvisaALosQueAdministran(t *testing.T) {
+func TestInscripcionNuevaSoloAlOrganizadorDelEvento(t *testing.T) {
 	wsURL, httpURL, _ := servidorDelReto(t)
 	conns := conectarATodos(t, wsURL)
 
@@ -106,16 +107,16 @@ func TestRetoAvisaALosQueAdministran(t *testing.T) {
 		t.Fatalf("se esperaba 201 al inscribirse y llegó %d", resp.StatusCode)
 	}
 
-	// Los dos organizadores conectados lo reciben, con tipo, id y evento.
-	for _, quien := range []string{"luis", "marta"} {
-		av := leerAviso(t, conns[quien], quien)
-		if av.Tipo != "inscripcion_nueva" || av.ID != 9 || av.EventoID != 31 {
-			t.Fatalf("a %s le llegó %+v", quien, av)
-		}
+	// luis, el dueño del evento 31, lo recibe con tipo, id y evento.
+	av := leerAviso(t, conns["luis"], "luis")
+	if av.Tipo != "inscripcion_nueva" || av.ID != 9 || av.EventoID != 31 {
+		t.Fatalf("a luis le llegó %+v", av)
 	}
-	// Las jugadoras no: ni eva ni ana, que fue quien se inscribió.
-	noLlega(t, conns["ana"], "ana")
-	noLlega(t, conns["eva"], "eva")
+	// marta también es organizadora, pero el evento no es suyo. Y las
+	// jugadoras tampoco: ni eva ni ana, que fue quien se inscribió.
+	for _, quien := range []string{"marta", "ana", "eva"} {
+		noLlega(t, conns[quien], quien)
+	}
 }
 
 func TestRetoElAvisoDelDuenoSigueSoloParaElDueno(t *testing.T) {

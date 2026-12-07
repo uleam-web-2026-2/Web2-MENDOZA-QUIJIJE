@@ -48,5 +48,21 @@ func migrarConDueno(c configuracion.Config, cfg *gorm.Config) error {
 			return err
 		}
 	}
-	return datos.PrepararUsuarioAPI(db, api.User.Username(), clave)
+	if err := datos.PrepararUsuarioAPI(db, api.User.Username(), clave); err != nil {
+		return err
+	}
+	// Hito 3 · el usuario con el que pagos entra a la cola. Opcional: sin
+	// MIGRACION_COLA_URL, la migración no lo toca.
+	if c.MigracionCola == "" {
+		return nil
+	}
+	cola, err := url.Parse(c.MigracionCola)
+	if err != nil || cola.User == nil || cola.User.Username() == "" {
+		return errors.New("MIGRACION_COLA_URL debe traer el usuario de pagos para la cola")
+	}
+	if u := cola.User.Username(); u == api.User.Username() || u == dueno.User.Username() {
+		return errors.New("pagos entra a la cola con su propio usuario, no con el de la API ni el dueño")
+	}
+	claveCola, _ := cola.User.Password()
+	return datos.PrepararUsuarioCola(db, cola.User.Username(), claveCola)
 }

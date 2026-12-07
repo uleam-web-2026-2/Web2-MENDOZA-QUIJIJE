@@ -69,7 +69,7 @@ type Manejador struct {
 }
 
 // Login: POST /login con {"usuario": "...", "clave": "..."}.
-// 400 si el JSON está roto · 401 si no coincide · 200 con el token.
+// 400 si el JSON está roto o falta un dato · 401 si no coincide · 200 con el token.
 func (m *Manejador) Login(w http.ResponseWriter, r *http.Request) {
 	var pedido struct {
 		Usuario string `json:"usuario"`
@@ -77,6 +77,12 @@ func (m *Manejador) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&pedido); err != nil {
 		responder(w, http.StatusBadRequest, "el cuerpo no es JSON válido")
+		return
+	}
+	// Hito 3 (criterio 1.1): un cuerpo {} es un pedido incompleto, 400, y
+	// no un intento fallido (401). Tampoco llega a la base ni a bcrypt.
+	if pedido.Usuario == "" || pedido.Clave == "" {
+		responder(w, http.StatusBadRequest, "faltan el usuario o la contraseña")
 		return
 	}
 	// El mismo mensaje para «no existe» y para «contraseña incorrecta»:

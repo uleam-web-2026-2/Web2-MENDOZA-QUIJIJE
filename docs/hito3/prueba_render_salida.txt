@@ -1,0 +1,47 @@
+# Salida de la prueba de punta a punta contra Render, 6-dic-2026 13:30 (-05).
+# El script imprime una línea por comprobación; nunca imprime tokens ni claves.
+# Las 3 MAL son el 403 'Blocked' de Cloudflare, delante de Render (ver docs/despliegue.md).
+
+OK   [salud] GET /salud API -> esperado 200, obtenido 200
+OK   [salud] GET /salud pagos (sus dos bases) -> esperado 200, obtenido 200
+OK   [eventos] GET /eventos -> esperado 200 con eventos, obtenido 200, 2 eventos
+MAL  [inyección] ?ciudad=' OR 1=1 -- -> esperado 200 [], obtenido 403 (página Blocked de Cloudflare)
+MAL  [inyección] ?deporte=' OR 1=1 -- -> esperado 422, obtenido 403
+OK   [sesión] POST /login {} -> esperado 400, obtenido 400
+OK   [sesión] POST /login ana (jugador) -> esperado 200, obtenido 200
+OK   [sesión] POST /login luis (organizador) -> esperado 200, obtenido 200
+OK   [registro] POST /registro {} -> esperado 400, obtenido 400
+OK   [registro] usuario que ya existe (ana) -> esperado 409, obtenido 409
+OK   [registro] clave de menos de 8 -> esperado 400 o 422, obtenido 400
+OK   [registro] POST /registro prueba_hito3_7ac2 con ?ref=prueba -> esperado 201 jugador, origen prueba, token, obtenido 201 jugador, prueba, token sí
+OK   [sedes] GET /sedes sin token -> esperado 401, obtenido 401
+OK   [sedes] GET /sedes como jugador -> esperado 403, obtenido 403
+OK   [sedes] GET /sedes como organizador -> esperado 200 con sedes, obtenido 200, 1 sedes
+OK   [CORS] origen permitido localhost:5173 -> esperado lo nombra, obtenido http://localhost:5173
+OK   [CORS] origen ajeno -> esperado (nada), obtenido (nada)
+OK   [avisos] GET /ws sin token -> esperado 401, obtenido 401
+OK   [avisos] WebSocket de luis y de ana -> esperado abiertos, obtenido true/true
+OK   [inscripción] ana se inscribe en el evento 25 -> esperado 201 reservada, obtenido 201 reservada
+OK   [pagos] POST pago {} -> esperado 400, obtenido 400
+OK   [pagos] tarjeta que no es de prueba -> esperado 422, obtenido 422
+OK   [pagos] luis (organizador) intenta pagar -> esperado 403, obtenido 403
+OK   [pagos] ana paga con 4000…0002 -> esperado 202 pendiente, final 0002, obtenido 202 pendiente, final 0002
+OK   [pagos] otro pago mientras hay uno pendiente -> esperado 409, obtenido 409
+OK   [pagos] pagos lo resuelve por la cola -> esperado rechazado, obtenido rechazado en ~2 s (la tarjeta fue rechazada)
+OK   [pagos] tras el rechazo la inscripción sigue -> esperado reservada, obtenido reservada
+OK   [pagos] ana reintenta con 4242 -> esperado 202, obtenido 202
+OK   [pagos] pagos aprueba -> esperado aprobado por 250 centavos, obtenido aprobado por 250 en ~4 s
+OK   [pagos] la inscripción queda -> esperado confirmada, obtenido confirmada
+OK   [pagos] luis (organizador del evento) ve el pago -> esperado 200, obtenido 200
+OK   [inscripción] GET /inscripciones de ana -> esperado la del 25 confirmada, obtenido ["1:confirmada"]
+MAL  [inyección] /inscripciones/1 OR 1=1 -> esperado 400, obtenido 403
+OK   [avisos] luis recibió (su evento) -> esperado inscripcion_nueva,pago_aprobado, obtenido inscripcion_nueva,pago_aprobado
+OK   [avisos] ana recibió -> esperado pago_rechazado,pago_aprobado, obtenido pago_rechazado,pago_aprobado
+OK   [cupón] prueba_hito3_7ac2 se inscribe en el 25 -> esperado 201, obtenido 201
+OK   [cupón] paga con 4242 y bienvenida10 -> esperado 202 cupón BIENVENIDA10, obtenido 202 BIENVENIDA10
+OK   [cupón] pagos cobra con el 10 % -> esperado aprobado por 225, obtenido aprobado por 225
+OK   [MCP] POST /mcp sin token -> esperado 401, obtenido 401
+OK   [MCP] initialize con el token de ana -> esperado 200 eventosports, obtenido 200 eventosports
+OK   [MCP] tools/list -> esperado 6 herramientas, obtenido 6: buscar_eventos,cambiar_estado,inscribirme,inscritos_de_mi_evento,mis_inscripciones,ver_evento
+OK   [MCP] tools/call mis_inscripciones -> esperado trae la confirmada, obtenido sí
+RESUMEN: 39 de 42 bien. Inscripción de ana: 1; de prueba_hito3_7ac2: 2.

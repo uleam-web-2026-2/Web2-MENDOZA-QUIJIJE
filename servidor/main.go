@@ -1,10 +1,16 @@
 package main
 
 import (
+	"context"
+	"eventosports/internal/asistente"
+	"eventosports/internal/cola"
 	"eventosports/internal/configuracion"
 	"eventosports/internal/datos"
 	"eventosports/internal/eventosports"
+	"eventosports/internal/herramientas"
+	"eventosports/internal/modelos"
 	"eventosports/internal/negocio"
+	"eventosports/internal/reportes"
 	"eventosports/internal/sesion"
 	"flag"
 	"github.com/go-chi/chi/v5"
@@ -70,17 +76,37 @@ func main() {
 	r.Use(registrarPeticiones(slog.Default()))
 	tokens := sesion.NuevosTokens(c.Secreto)
 	servicio := &negocio.Servicio{Almacen: &datos.AlmacenGORM{DB: db}}
-	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción.
+	// Los avisos: el servicio avisa al jugador cuando cambia su inscripción
+	// y al organizador del evento cuando alguien se inscribe en él.
 	// GET /ws queda en Rutas, fuera del guardia (el token va en la dirección).
-	// Reto: el rol que administra se decide aquí, no en el servicio; las
-	// inscripciones nuevas les llegan a los organizadores conectados.
-	avisos := eventosports.NuevosAvisos(tokens, c.Origenes, sesion.RolOrganizador)
+	avisos := eventosports.NuevosAvisos(tokens, c.Origenes)
 	servicio.AvisarCon(avisos)
+	// Hito 3 · pagos: el servicio deja cobro_pedido en la cola (en la misma
+	// transacción que la solicitud) y aquí se escucha cobro_resuelto cada
+	// 2 s. Ninguna llamada HTTP a pagos: si pagos está caído, el pago queda
+	// pendiente y la API sigue respondiendo.
+	servicio.CobrarCon(&datos.AlmacenGORM{DB: db})
+	go cola.Escuchar(context.Background(), sqlDB, negocio.TemaCobroResuelto, 2*time.Second, eventosports.AtenderCobros(servicio))
 	// Login: 5 intentos por minuto por IP; el sexto recibe 429 con Retry-After.
 	limiteLogin := httprate.LimitBy(5, time.Minute, porIP)
+	// Registro: 20 cuentas por hora por IP. Alcanza para varias personas
+	// detrás de la misma IP (la red de la universidad, los datos móviles) y
+	// frena a quien crea cuentas en serie.
+	limiteRegistro := httprate.LimitBy(20, time.Hour, porIP)
 	// Vivo: GET /salud responde 200 solo si la base contesta al ping.
-	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, Avisos: avisos, Vivo: sqlDB.PingContext}).Rutas(r, tokens)
-	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second}
+	// Hito 3 · IA: el proveedor sale de PROVEEDOR_IA; el negocio no lo sabe.
+	modelo, err := modelos.Elegir(os.Getenv)
+	if err != nil {
+		log.Fatal("configuración: ", err)
+	}
+	ayudante := asistente.Nuevo(modelo, c.TiempoIA)
+	(&eventosports.Manejador{Servicio: servicio, Sesion: &sesion.Manejador{DB: db, Tokens: tokens}, LimiteLogin: limiteLogin, LimiteRegistro: limiteRegistro, Avisos: avisos, Vivo: sqlDB.PingContext, Asistente: ayudante, LimiteIA: c.LimiteIA, Reportes: reportes.Manejador(servicio)}).Rutas(r, tokens)
+	// Hito 3 · MCP: otra puerta al mismo servicio, con el mismo token. Va en
+	// el mismo programa que la API, así lo que hace la IA dispara el mismo
+	// aviso por WebSocket; y fuera del grupo de Autenticar, porque su guardia
+	// es el del SDK (acepta también ?token=).
+	r.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(servicio), tokens))
+	servidor := &http.Server{Addr: ":" + c.Puerto, Handler: r, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: configuracion.TiempoEscritura}
 	log.Printf("EventoSports listo en http://localhost:%s", c.Puerto)
 	log.Fatal(servidor.ListenAndServe())
 }

@@ -29,6 +29,12 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 	} else {
 		r.Post("/login", m.Sesion.Login)
 	}
+	// Hito 3 · registro con el origen del embudo. Público y con su propio límite.
+	if m.LimiteRegistro != nil {
+		r.With(m.LimiteRegistro).Post("/registro", m.Sesion.Registrar)
+	} else {
+		r.Post("/registro", m.Sesion.Registrar)
+	}
 	// WebSocket de avisos: FUERA del grupo del guardia. Autenticar busca la
 	// cabecera Authorization, que el navegador no deja poner en un
 	// WebSocket; Conectar revisa el token de la dirección antes de Accept.
@@ -38,11 +44,29 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 	r.Group(func(r chi.Router) {
 		r.Use(tokens.Autenticar)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/eventos", m.crearEvento)
+		// Las sedes, para el selector de «Crear evento». El jugador ve la
+		// sede dentro de cada evento: no necesita la lista.
+		r.With(sesion.SoloRol(sesion.RolOrganizador)).Get("/sedes", m.listarSedes)
 		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/eventos/{id}/inscripciones", m.crearInscripcion)
 		r.With(sesion.SoloRol(sesion.RolOrganizador)).Get("/eventos/{id}/inscripciones", m.listarInscripciones)
+		// Mis inscripciones: las del jugador del token, nunca las de otro.
+		r.With(sesion.SoloRol(sesion.RolJugador)).Get("/inscripciones", m.misInscripciones)
 		// Ambos roles pueden entrar; la transicion y la propiedad deciden el permiso.
 		r.Patch("/inscripciones/{id}/estado", m.cambiarEstado)
 		r.Get("/inscripciones/{id}", m.verInscripcion)
+		// Hito 3 · pago con tarjeta: lo pide el jugador dueño (202, queda
+		// pendiente en la cola); el estado lo ven él y el organizador.
+		r.With(sesion.SoloRol(sesion.RolJugador)).Post("/inscripciones/{id}/pago", m.pagar)
+		r.Get("/inscripciones/{id}/pago", m.verPago)
+		// Hito 3 · IA: cualquier rol con sesión; el límite cuenta por usuario.
+		if m.Asistente != nil {
+			r.With(limitePorUsuario(m.LimiteIA)).Post("/eventos/interpretar", m.interpretar)
+		}
+		// Hito 3 · reportes por GraphQL: solo organizador (sin token 401,
+		// jugador 403); el resto de la API sigue siendo REST.
+		if m.Reportes != nil {
+			r.With(sesion.SoloRol(sesion.RolOrganizador)).Post("/graphql", m.Reportes.ServeHTTP)
+		}
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { responderError(w, 404, "ruta no encontrada") })
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) { responderError(w, 405, "metodo no permitido") })

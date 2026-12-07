@@ -1,0 +1,94 @@
+# EventoSports · todo en una máquina: la base (con la cola), la API y pagos.
+#
+#   1. Copiar .env.example a .env y poner las claves (solo letras y números).
+#   2. docker compose up --build
+#
+# API: http://localhost:8080 · pagos: http://localhost:8091 · el cliente se corre
+# aparte (cliente/LEEME.md) con VITE_API_URL=http://localhost:8080.
+# Para apagar y encender pagos: docker compose stop pagos / docker compose start pagos.
+# Para la IA con el proveedor fallando: poner una clave inválida en .env y
+# docker compose up -d api.
+name: eventosports
+
+services:
+  # Un PostgreSQL 16 con dos bases: eventosports (la API y la cola
+  # cola_mensajes) y pagos (solo el microservicio). POSTGRES_USER es el dueño
+  # de las tablas; los servicios entran con sus propios usuarios.
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: eventosports
+      POSTGRES_DB: eventosports
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./servidor/scripts/compose-bases.sql:/docker-entrypoint-initdb.d/01-bases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventosports -d eventosports"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Crea las tablas de la API y la cola, siembra ana, eva y luis, y crea los
+  # usuarios eventosports_api y pagos_cola con sus permisos. Después termina.
+  migrar-api:
+    build: ./servidor
+    command: ["-migrar"]
+    environment:
+      MIGRACION_DATABASE_URL: postgres://eventosports:${POSTGRES_PASSWORD}@db:5432/eventosports?sslmode=disable
+      DATABASE_URL: postgres://eventosports_api:${CLAVE_API:?Define CLAVE_API en .env}@db:5432/eventosports?sslmode=disable
+      MIGRACION_COLA_URL: postgres://pagos_cola:${CLAVE_COLA:?Define CLAVE_COLA en .env}@db:5432/eventosports?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env (32 caracteres o más)}
+      DEMO_SEED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./servidor
+    environment:
+      DATABASE_URL: postgres://eventosports_api:${CLAVE_API}@db:5432/eventosports?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET}
+      ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-http://localhost:5173}
+      PROVEEDOR_IA: ${PROVEEDOR_IA:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LIMITE_IA_POR_HORA: ${LIMITE_IA_POR_HORA:-20}
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrar-api:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Crea cobros y cupones (con BIENVENIDA10) en la base pagos y el usuario
+  # pagos_app con sus permisos. Después termina.
+  migrar-pagos:
+    build: ./pagos
+    command: ["-migrar"]
+    environment:
+      MIGRACION_DATABASE_URL: postgres://eventosports:${POSTGRES_PASSWORD}@db:5432/pagos?sslmode=disable
+      DATABASE_URL: postgres://pagos_app:${CLAVE_PAGOS:?Define CLAVE_PAGOS en .env}@db:5432/pagos?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # El microservicio: su base con pagos_app y la cola de la API con pagos_cola.
+  pagos:
+    build: ./pagos
+    environment:
+      DATABASE_URL: postgres://pagos_app:${CLAVE_PAGOS}@db:5432/pagos?sslmode=disable
+      COLA_URL: postgres://pagos_cola:${CLAVE_COLA}@db:5432/eventosports?sslmode=disable
+    ports:
+      - "8091:8091"
+    depends_on:
+      migrar-pagos:
+        condition: service_completed_successfully
+      migrar-api:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  datos:

@@ -37,6 +37,16 @@ func (s *Servicio) ListarEventos(ctx context.Context, f Filtro) ([]EventoVista, 
 	}
 	return lista, nil
 }
+
+// ListarSedes: el rol lo revisa la ruta (solo organizador); las sedes no
+// son de nadie, así que no hay propiedad que revisar.
+func (s *Servicio) ListarSedes(ctx context.Context) ([]modelo.Sede, error) {
+	v, err := s.Almacen.ConContexto(ctx).Sedes()
+	if v == nil {
+		v = []modelo.Sede{}
+	}
+	return v, err
+}
 func (s *Servicio) VerEvento(ctx context.Context, id uint, a Actor) (EventoVista, error) {
 	q := s.Almacen.ConContexto(ctx)
 	e, err := q.Evento(id)
@@ -83,11 +93,13 @@ func (s *Servicio) CrearInscripcion(ctx context.Context, id uint, a Actor) (mode
 		return modelo.Inscripcion{}, rechazar(Prohibido, "solo un jugador puede inscribirse")
 	}
 	var nueva modelo.Inscripcion
+	var organizador uint // el dueño del evento: a él le llega el aviso
 	err := s.Almacen.Transaccion(ctx, func(tx Operacion) error {
 		e, err := tx.EventoBloqueado(id)
 		if err != nil {
 			return err
 		}
+		organizador = e.OrganizadorID
 		if !e.Inicio.After(s.reloj()) {
 			return rechazar(Conflicto, "el evento ya empezo")
 		}
@@ -111,11 +123,11 @@ func (s *Servicio) CrearInscripcion(ctx context.Context, id uint, a Actor) (mode
 	if err != nil {
 		return nueva, err
 	}
-	// Reto: lo nuevo, al negocio. Después del COMMIT, como en CambiarEstado.
-	// El servicio solo dice «hay una inscripción nueva»; a qué rol le llega
-	// lo decide el Avisador, no el servicio.
+	// Después del COMMIT, como en CambiarEstado. Solo al organizador dueño
+	// del evento: los demás organizadores no tienen por qué saber quién se
+	// inscribe en eventos ajenos, ni el jugador que se acaba de inscribir.
 	if s.avisos != nil {
-		s.avisos.AvisarAlNegocio(Aviso{Tipo: "inscripcion_nueva", ID: nueva.ID, Estado: nueva.Estado, EventoID: nueva.EventoID})
+		s.avisos.Enviar(organizador, Aviso{Tipo: "inscripcion_nueva", ID: nueva.ID, Estado: nueva.Estado, EventoID: nueva.EventoID})
 	}
 	return nueva, nil
 }
@@ -133,6 +145,29 @@ func (s *Servicio) VerInscripcion(ctx context.Context, id uint, a Actor) (modelo
 		return i, rechazar(Prohibido, "esta inscripcion no es tuya ni de tus eventos")
 	}
 	return i, nil
+}
+
+// MisInscripciones: las inscripciones del jugador de la sesión, de la más
+// nueva a la más vieja, cada una con su evento. El id sale del token (Actor),
+// no de la dirección: nadie puede pedir las de otro jugador.
+func (s *Servicio) MisInscripciones(ctx context.Context, a Actor) ([]MiInscripcionVista, error) {
+	if a.Rol != "jugador" {
+		return nil, rechazar(Prohibido, "solo un jugador tiene inscripciones propias")
+	}
+	q := s.Almacen.ConContexto(ctx)
+	inscripciones, err := q.InscripcionesDeJugador(a.ID)
+	if err != nil {
+		return nil, err
+	}
+	lista := []MiInscripcionVista{}
+	for _, i := range inscripciones {
+		e, err := q.Evento(i.EventoID)
+		if err != nil {
+			return nil, err
+		}
+		lista = append(lista, MiInscripcionVista{Inscripcion: i, Evento: EventoResumen{ID: e.ID, Titulo: e.Titulo, Deporte: e.Deporte, Inicio: e.Inicio, Precio: e.Precio}})
+	}
+	return lista, nil
 }
 func (s *Servicio) ListarInscripciones(ctx context.Context, id uint, a Actor) ([]InscripcionVista, error) {
 	q := s.Almacen.ConContexto(ctx)
@@ -193,6 +228,15 @@ func (s *Servicio) CambiarEstado(ctx context.Context, id uint, c CambioEstado, a
 			return err
 		}
 		if i.Estado == "reservada" && c.Estado == "pago_por_verificar" {
+			// Hito 3: si ya pagó con tarjeta (o el cobro está en curso), no
+			// se registra además una transferencia.
+			activas, err := tx.SolicitudesActivas(i.ID)
+			if err != nil {
+				return err
+			}
+			if activas > 0 {
+				return rechazar(Conflicto, "esta inscripción ya tiene un pago con tarjeta pendiente o aprobado")
+			}
 			p := modelo.Pago{InscripcionID: i.ID, Monto: e.Precio, Banco: c.Banco, Referencia: c.Referencia, Creado: ahora}
 			if err := tx.CrearPago(&p); err != nil {
 				return err

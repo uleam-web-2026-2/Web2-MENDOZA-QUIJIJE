@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EventoSports</title>
+    <meta name="description" content="Encuentra eventos deportivos en Manabí e inscríbete en un minuto." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <!-- Tema claro u oscuro antes de pintar, para que no parpadee. -->
+    <script>
+      (() => {
+        try {
+          const guardado = localStorage.getItem('eventosports-tema')
+          const oscuro = guardado ? guardado === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+        } catch (_) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
+
+    <!-- Tarjeta al compartir (Open Graph). Las direcciones van completas. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EventoSports" />
+    <meta property="og:title" content="EventoSports" />
+    <meta property="og:description" content="Encuentra eventos deportivos en Manabí e inscríbete en un minuto." />
+    <meta property="og:url" content="https://eventosports-web.onrender.com/" />
+    <meta property="og:image" content="https://eventosports-web.onrender.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="EventoSports: eventos deportivos en Manabí" />
+    <meta property="og:locale" content="es_EC" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Analítica de terceros: Cloudflare Web Analytics (sin cookies).
+         El token es público; se cambia TOKEN_DE_CLOUDFLARE por el del panel. -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN_DE_CLOUDFLARE"}'></script>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <noscript>EventoSports necesita JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

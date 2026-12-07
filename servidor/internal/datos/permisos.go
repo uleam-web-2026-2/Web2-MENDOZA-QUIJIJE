@@ -12,27 +12,51 @@ import (
 // Semana 12 · reto. Lo único que puede hacer el usuario de la API, tabla por
 // tabla. Ninguna tiene DELETE (la API no borra registros) ni TRUNCATE.
 var permisosAPI = []struct{ tabla, permisos string }{
-	{"cuentas", "SELECT"},  // POST /login lee nombre, rol y resumen de la clave
-	{"usuarios", "SELECT"}, // perfiles del organizador y del jugador
-	{"sedes", "SELECT"},    // filtro ?ciudad= y vista del evento
+	{"cuentas", "SELECT, INSERT"},  // POST /login la lee; POST /registro crea la cuenta
+	{"usuarios", "SELECT, INSERT"}, // perfiles; POST /registro crea el del nuevo usuario
+	{"sedes", "SELECT"},            // filtro ?ciudad=, vista del evento y GET /sedes
 	// El evento se crea, pero nunca se cambia. UPDATE (cupos) está solo
 	// porque PostgreSQL pide UPDATE en alguna columna para SELECT ... FOR
 	// UPDATE, el bloqueo que evita vender dos veces el último cupo.
 	{"eventos", "SELECT, INSERT, UPDATE (cupos)"},
 	{"inscripciones", "SELECT, INSERT, UPDATE (estado)"}, // solo cambia el estado
 	{"pagos", "SELECT, INSERT, UPDATE (verificado)"},     // solo se marca verificado
+	// Hito 3 · embudo: la fila nace en el registro; después solo se anota
+	// cuándo completó la operación con el cupón.
+	{"embudo", "SELECT, INSERT, UPDATE (completo_con_cupon)"},
+	// Hito 3 · pagos: la solicitud solo cambia al llegar cobro_resuelto.
+	{"solicitudes_pago", "SELECT, INSERT, UPDATE (estado, monto_cobrado, motivo, resuelto)"},
+	// La cola: la API publica cobro_pedido y marca procesado cobro_resuelto.
+	{"cola_mensajes", "SELECT, INSERT, UPDATE (procesado_en)"},
 }
 
 // Las tablas en las que la API inserta toman el id de una secuencia, que es
 // otro objeto de la base y tiene su propio permiso.
-var secuenciasAPI = []string{"eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq"}
+var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq", "solicitudes_pago_id_seq", "cola_mensajes_id_seq"}
+
+// Hito 3 · pagos entra a la base de la API solo para la cola, con su propio
+// usuario: lee y publica mensajes, y nada más (ni cuentas, ni inscripciones).
+var permisosCola = []struct{ tabla, permisos string }{
+	{"cola_mensajes", "SELECT, INSERT, UPDATE (procesado_en)"},
+}
+var secuenciasCola = []string{"cola_mensajes_id_seq"}
 
 // PrepararUsuarioAPI crea (o actualiza) el usuario de la API sin
 // superusuario y le deja exactamente los permisos de permisosAPI. La corre
 // el dueño de las tablas en go run . -migrar, después de Migrar.
 func PrepararUsuarioAPI(db *gorm.DB, usuario, clave string) error {
+	return prepararUsuario(db, usuario, clave, permisosAPI, secuenciasAPI)
+}
+
+// PrepararUsuarioCola hace lo mismo con el usuario con el que pagos entra a
+// la cola (pagos_cola): solo cola_mensajes y su secuencia.
+func PrepararUsuarioCola(db *gorm.DB, usuario, clave string) error {
+	return prepararUsuario(db, usuario, clave, permisosCola, secuenciasCola)
+}
+
+func prepararUsuario(db *gorm.DB, usuario, clave string, permisos []struct{ tabla, permisos string }, secuencias []string) error {
 	if usuario == "" || clave == "" {
-		return errors.New("falta el usuario o la clave de la API")
+		return errors.New("falta el usuario o la clave")
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		var existe bool
@@ -67,12 +91,12 @@ func PrepararUsuarioAPI(db *gorm.DB, usuario, clave string) error {
 				return err
 			}
 		}
-		for _, p := range permisosAPI {
+		for _, p := range permisos {
 			if err := ordenConFormato(tx, "SELECT format('GRANT %s ON TABLE %I TO %I', ?::text, ?::text, ?::text)", p.permisos, p.tabla, usuario); err != nil {
 				return err
 			}
 		}
-		for _, s := range secuenciasAPI {
+		for _, s := range secuencias {
 			if err := ordenConFormato(tx, "SELECT format('GRANT USAGE ON SEQUENCE %I TO %I', ?::text, ?::text)", s, usuario); err != nil {
 				return err
 			}
@@ -97,7 +121,7 @@ func ordenConFormato(tx *gorm.DB, plantilla string, valores ...any) error {
 // sin un superusuario, más los roles de los que es miembro.
 type atributosRol struct {
 	Rolsuper, Rolcreatedb, Rolreplication, Rolbypassrls bool
-	Grupos                                             int64
+	Grupos                                              int64
 }
 
 // revisarAtributos lee pg_roles en vez de imponer los atributos: si el
