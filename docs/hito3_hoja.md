@@ -178,10 +178,10 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 | Fuente | Llegaron | Se registraron | Completaron con el cupón |
 | --- | --- | --- | --- |
 | Nuestra tabla (`embudo`) | _(pendiente)_ | _(pendiente)_ | _(pendiente)_ |
-| Umami Cloud | _(pendiente)_ | — | — |
+| Umami Cloud (últimas 24 h, ~21:00) | 15 visitantes, 16 visitas, 62 páginas vistas | — | — |
 | Red social | _(pendiente)_ | — | — |
 
-Capturas: `docs/hito3/red_social/` (el estado de WhatsApp y la publicación de Instagram; falta la de Umami y la del embudo).
+Capturas: `docs/hito3/red_social/` (el estado de WhatsApp, la publicación de Instagram y el resumen de Umami; falta la de las fuentes en Umami y la del embudo).
 
 ## 9 · El cambio anunciado
 
