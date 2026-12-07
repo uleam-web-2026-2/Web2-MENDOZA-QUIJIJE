@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { ArrowRight, CalendarDays, Check, CircleDot, Goal, MapPin, Share2, Target, Trophy, Waves } from 'lucide-react'
-import { DEPORTES, ESTADOS, NIVELES, fechaHora, precio } from '../formato'
+import { DEPORTES, ESTADOS, GENEROS, NIVELES, fechaHora, precio } from '../formato'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
 import { Vacio } from './Momentos'
@@ -31,6 +31,18 @@ export function Encabezado({ etiqueta, titulo, remate, texto, portada = false, c
       </div>
     </header>
   )
+}
+
+// Categoría del evento por género, con su color y su nombre.
+const COLOR_GENERO = {
+  masculino: 'bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200',
+  femenino: 'bg-pink-100 text-pink-900 dark:bg-pink-400/15 dark:text-pink-200',
+  mixto: 'bg-violet-100 text-violet-900 dark:bg-violet-400/15 dark:text-violet-200',
+}
+
+export function EtiquetaGenero({ genero }) {
+  const g = GENEROS[genero] ? genero : 'mixto'
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[.72rem] font-bold ${COLOR_GENERO[g]}`}>{GENEROS[g]}</span>
 }
 
 // Estado de la inscripción: color y texto juntos (nunca solo el color).
@@ -67,10 +79,13 @@ export function TarjetaEvento({ evento, a, children }) {
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <small className="flex items-center gap-2 text-[.78rem] font-semibold text-tenue">
-          <span className="h-2 w-2 rounded-full bg-[var(--deporte)]" aria-hidden="true" />
-          Nivel {(NIVELES[evento.nivel] || evento.nivel || '').toLowerCase()}
-        </small>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <small className="flex items-center gap-2 text-[.78rem] font-semibold text-tenue">
+            <span className="h-2 w-2 rounded-full bg-[var(--deporte)]" aria-hidden="true" />
+            Nivel {(NIVELES[evento.nivel] || evento.nivel || '').toLowerCase()}
+          </small>
+          <EtiquetaGenero genero={evento.genero} />
+        </div>
         <h3 className="titulo-fila text-[1.3rem]">
           <Link to={a} className="after:absolute after:inset-0 after:z-[2]">
             {evento.titulo}
@@ -156,7 +171,7 @@ export function FilaEvento({ evento, numero, a, children }) {
         </span>
         <div className="min-w-0">
           <small className="mb-2 block text-[.78rem] text-tenue">
-            {DEPORTES[evento.deporte] || evento.deporte} · {NIVELES[evento.nivel] || evento.nivel}
+            {DEPORTES[evento.deporte] || evento.deporte} · {NIVELES[evento.nivel] || evento.nivel} · {GENEROS[evento.genero] || 'Mixto'}
           </small>
           <h3 className="titulo-fila">
             <Link to={a} className="after:absolute after:inset-0">

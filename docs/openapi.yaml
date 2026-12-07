@@ -69,6 +69,15 @@ paths:
               - casual
               - amateur
               - competitivo
+        - name: genero
+          in: query
+          description: Filtro por categoría (masculino, femenino o mixto)
+          schema:
+            type: string
+            enum:
+              - masculino
+              - femenino
+              - mixto
         - name: ciudad
           in: query
           description: Filtro por ciudad
@@ -653,6 +662,14 @@ components:
             - casual
             - amateur
             - competitivo
+        genero:
+          type: string
+          description: Categoría del evento; si no se envía, es mixto
+          enum:
+            - masculino
+            - femenino
+            - mixto
+          default: mixto
         inicio:
           type: string
           format: date-time
@@ -696,6 +713,13 @@ components:
             - casual
             - amateur
             - competitivo
+        genero:
+          type: string
+          description: Categoría del evento
+          enum:
+            - masculino
+            - femenino
+            - mixto
         inicio:
           type: string
           format: date-time
@@ -716,6 +740,7 @@ components:
         - titulo
         - deporte
         - nivel
+        - genero
         - inicio
         - cupos
         - precio
@@ -827,6 +852,10 @@ components:
         nivel:
           type: string
           example: casual
+        genero:
+          type: string
+          description: masculino, femenino o mixto, o vacío
+          example: mixto
         ciudad:
           type: string
           example: Manta

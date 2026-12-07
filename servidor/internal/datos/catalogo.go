@@ -3,6 +3,7 @@ package datos
 import (
 	"errors"
 	"eventosports/internal/modelo"
+	"eventosports/internal/negocio"
 	"eventosports/internal/sesion"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 )
 
 // Hito 3 · catálogo de canchas y eventos para que la página publicada no se
-// vea vacía. Corre con go run . -catalogo (ver scripts/catalogo-neon.ps1).
+// vea vacía. Cada evento tiene su categoría: masculino, femenino o mixto. Corre con go run . -catalogo (ver scripts/catalogo-neon.ps1).
 // Usa IDs fijos desde 101 (lejos de los que crea la API) y FirstOrCreate: repetirlo no duplica nada ni cambia lo que
 // ya existe (reservas, pagos, cupos). Los eventos los organiza luis.
 
@@ -31,6 +32,7 @@ type eventoCatalogo struct {
 	Titulo  string
 	Deporte string
 	Nivel   string
+	Genero  string
 	Dias    int
 	Hora    int
 	Minuto  int
@@ -40,24 +42,24 @@ type eventoCatalogo struct {
 }
 
 var eventosCatalogo = []eventoCatalogo{
-	{101, "Fútbol 5 después del trabajo", "futbol", "casual", 1, 19, 30, 10, 2.00, 101},
-	{102, "Fútbol 7 nocturno", "futbol", "casual", 2, 20, 0, 14, 3.00, 102},
-	{103, "Natación libre al amanecer", "natacion", "casual", 2, 6, 30, 20, 2.00, 106},
-	{104, "Pádel por parejas para empezar", "padel", "casual", 3, 17, 0, 8, 4.00, 103},
-	{105, "Tenis: dobles de la mañana", "tenis", "amateur", 4, 7, 0, 8, 3.50, 105},
-	{106, "Liga relámpago de fútbol 5", "futbol", "competitivo", 5, 18, 0, 10, 5.00, 101},
-	{107, "Básquet 3x3 del malecón", "basquet", "casual", 6, 17, 30, 12, 0, 107},
-	{108, "Fútbol mixto del domingo", "futbol", "casual", 7, 9, 0, 22, 1.50, 108},
-	{109, "Natación por series", "natacion", "amateur", 8, 18, 30, 15, 3.00, 106},
-	{110, "Americano de pádel", "padel", "amateur", 9, 16, 0, 16, 6.00, 103},
-	{111, "Básquet femenino abierto", "basquet", "amateur", 10, 17, 0, 14, 0, 104},
-	{112, "Clínica de tenis para empezar", "tenis", "casual", 11, 9, 0, 12, 0, 105},
-	{113, "Torneo de básquet barrial", "basquet", "competitivo", 13, 18, 0, 20, 4.00, 104},
-	{114, "Fútbol 11 de veteranos", "futbol", "amateur", 14, 8, 0, 22, 2.50, 108},
-	{115, "Pádel nocturno", "padel", "competitivo", 16, 20, 0, 8, 7.00, 103},
-	{116, "Ranking de tenis del mes", "tenis", "competitivo", 18, 8, 0, 16, 8.00, 105},
-	{117, "Clase de natación para adultos", "natacion", "casual", 20, 7, 0, 12, 5.00, 106},
-	{118, "Fútbol 7 de fin de mes", "futbol", "amateur", 24, 19, 0, 14, 3.00, 102},
+	{101, "Fútbol 5 después del trabajo", "futbol", "casual", "masculino", 1, 19, 30, 10, 2.00, 101},
+	{102, "Fútbol 7 nocturno", "futbol", "casual", "mixto", 2, 20, 0, 14, 3.00, 102},
+	{103, "Natación libre al amanecer", "natacion", "casual", "mixto", 2, 6, 30, 20, 2.00, 106},
+	{104, "Pádel por parejas para empezar", "padel", "casual", "mixto", 3, 17, 0, 8, 4.00, 103},
+	{105, "Tenis: dobles de la mañana", "tenis", "amateur", "femenino", 4, 7, 0, 8, 3.50, 105},
+	{106, "Liga relámpago de fútbol 5", "futbol", "competitivo", "masculino", 5, 18, 0, 10, 5.00, 101},
+	{107, "Básquet 3x3 del malecón", "basquet", "casual", "mixto", 6, 17, 30, 12, 0, 107},
+	{108, "Fútbol mixto del domingo", "futbol", "casual", "mixto", 7, 9, 0, 22, 1.50, 108},
+	{109, "Natación por series", "natacion", "amateur", "mixto", 8, 18, 30, 15, 3.00, 106},
+	{110, "Americano de pádel", "padel", "amateur", "mixto", 9, 16, 0, 16, 6.00, 103},
+	{111, "Básquet femenino abierto", "basquet", "amateur", "femenino", 10, 17, 0, 14, 0, 104},
+	{112, "Clínica de tenis para empezar", "tenis", "casual", "mixto", 11, 9, 0, 12, 0, 105},
+	{113, "Torneo de básquet barrial", "basquet", "competitivo", "masculino", 13, 18, 0, 20, 4.00, 104},
+	{114, "Fútbol 11 de veteranos", "futbol", "amateur", "masculino", 14, 8, 0, 22, 2.50, 108},
+	{115, "Pádel nocturno", "padel", "competitivo", "femenino", 16, 20, 0, 8, 7.00, 103},
+	{116, "Ranking de tenis del mes", "tenis", "competitivo", "masculino", 18, 8, 0, 16, 8.00, 105},
+	{117, "Clase de natación para adultos", "natacion", "casual", "mixto", 20, 7, 0, 12, 5.00, 106},
+	{118, "Fútbol 7 de fin de mes", "futbol", "amateur", "femenino", 24, 19, 0, 14, 3.00, 102},
 }
 
 // SembrarCatalogo agrega las canchas y los eventos de arriba. Necesita que
@@ -81,6 +83,7 @@ func SembrarCatalogo(db *gorm.DB) error {
 				Titulo:        c.Titulo,
 				Deporte:       c.Deporte,
 				Nivel:         c.Nivel,
+				Genero:        c.Genero,
 				Inicio:        time.Date(hoy.Year(), hoy.Month(), hoy.Day()+c.Dias, c.Hora, c.Minuto, 0, 0, ecuador),
 				Cupos:         c.Cupos,
 				Precio:        c.Precio,
@@ -89,6 +92,13 @@ func SembrarCatalogo(db *gorm.DB) error {
 			}
 			if err := tx.FirstOrCreate(&e, modelo.Evento{ID: c.ID}).Error; err != nil {
 				return err
+			}
+			// Si el evento ya estaba (de antes de la categoría), quedó mixto por
+			// defecto: se le pone la suya. Uno que ya tiene otra no se toca.
+			if c.Genero != negocio.GeneroPorDefecto {
+				if err := tx.Model(&modelo.Evento{}).Where("id = ? AND genero = ?", c.ID, negocio.GeneroPorDefecto).Update("genero", c.Genero).Error; err != nil {
+					return err
+				}
 			}
 		}
 		// Como en la siembra de ejemplo: el siguiente INSERT sigue después del máximo.

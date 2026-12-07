@@ -19,7 +19,7 @@ func vista(q Consulta, e modelo.Evento) (EventoVista, error) {
 	return EventoVista{Evento: e, Sede: sede, CuposLibres: e.Cupos - int(n)}, nil
 }
 func (s *Servicio) ListarEventos(ctx context.Context, f Filtro) ([]EventoVista, error) {
-	if (f.Deporte != "" && !deportes[f.Deporte]) || (f.Nivel != "" && !niveles[f.Nivel]) {
+	if (f.Deporte != "" && !deportes[f.Deporte]) || (f.Nivel != "" && !niveles[f.Nivel]) || (f.Genero != "" && !generos[f.Genero]) {
 		return nil, rechazar(Regla, "filtro fuera de la lista")
 	}
 	q := s.Almacen.ConContexto(ctx)
@@ -68,8 +68,11 @@ func (s *Servicio) VerEvento(ctx context.Context, id uint, a Actor) (EventoVista
 	return v, nil
 }
 func (s *Servicio) CrearEvento(ctx context.Context, c CrearEvento, a Actor) (EventoVista, error) {
-	if strings.TrimSpace(c.Titulo) == "" || !deportes[c.Deporte] || !niveles[c.Nivel] || c.Cupos <= 0 || c.Precio < 0 || !c.Inicio.After(s.reloj()) {
-		return EventoVista{}, rechazar(Regla, "datos del evento invalidos: revise titulo, deporte, nivel, cupos, precio e inicio futuro")
+	if c.Genero == "" {
+		c.Genero = GeneroPorDefecto
+	}
+	if strings.TrimSpace(c.Titulo) == "" || !deportes[c.Deporte] || !niveles[c.Nivel] || !generos[c.Genero] || c.Cupos <= 0 || c.Precio < 0 || !c.Inicio.After(s.reloj()) {
+		return EventoVista{}, rechazar(Regla, "datos del evento invalidos: revise titulo, deporte, nivel, genero, cupos, precio e inicio futuro")
 	}
 	if a.Rol != "organizador" {
 		return EventoVista{}, rechazar(Prohibido, "solo un organizador puede publicar eventos")
@@ -82,7 +85,7 @@ func (s *Servicio) CrearEvento(ctx context.Context, c CrearEvento, a Actor) (Eve
 	if err != nil {
 		return EventoVista{}, err
 	}
-	e := modelo.Evento{Titulo: c.Titulo, Deporte: c.Deporte, Nivel: c.Nivel, Inicio: c.Inicio, Cupos: c.Cupos, Precio: c.Precio, SedeID: c.SedeID, OrganizadorID: a.ID}
+	e := modelo.Evento{Titulo: c.Titulo, Deporte: c.Deporte, Nivel: c.Nivel, Genero: c.Genero, Inicio: c.Inicio, Cupos: c.Cupos, Precio: c.Precio, SedeID: c.SedeID, OrganizadorID: a.ID}
 	if err := q.CrearEvento(&e); err != nil {
 		return EventoVista{}, err
 	}

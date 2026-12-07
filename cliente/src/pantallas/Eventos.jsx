@@ -7,11 +7,11 @@ import { api, ErrorApi } from '../api'
 import { useCarga } from '../useCarga'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
-import { DEPORTES, NIVELES, diaDe, diaLargo, hoy } from '../formato'
+import { DEPORTES, GENEROS, NIVELES, diaDe, diaLargo, hoy } from '../formato'
 import { Momentos } from '../componentes/Momentos'
 import { IconoDeporte, TarjetaEvento } from '../componentes/Piezas'
 
-const SIN_FILTROS = { deporte: '', nivel: '', ciudad: '', dia: '' }
+const SIN_FILTROS = { deporte: '', nivel: '', genero: '', ciudad: '', dia: '' }
 
 function BuscadorIA({ alEntender }) {
   const sesion = useSesion()
@@ -82,6 +82,7 @@ function BuscadorIA({ alEntender }) {
                   {[
                     DEPORTES[estado.sugerencia.deporte],
                     NIVELES[estado.sugerencia.nivel],
+                    GENEROS[estado.sugerencia.genero],
                     estado.sugerencia.ciudad,
                     estado.sugerencia.fecha && diaLargo(estado.sugerencia.fecha),
                   ]
@@ -108,7 +109,7 @@ export default function Eventos() {
     return () => clearTimeout(t)
   }, [filtros.ciudad])
 
-  const carga = useCarga(() => api.eventos({ deporte: filtros.deporte, nivel: filtros.nivel, ciudad }), [filtros.deporte, filtros.nivel, ciudad])
+  const carga = useCarga(() => api.eventos({ deporte: filtros.deporte, nivel: filtros.nivel, genero: filtros.genero, ciudad }), [filtros.deporte, filtros.nivel, filtros.genero, ciudad])
 
   // Las ciudades que aparecen, para sugerirlas en el filtro.
   useEffect(() => {
@@ -130,7 +131,7 @@ export default function Eventos() {
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
 
   const alEntender = (s) => {
-    setFiltros({ deporte: s.deporte || '', nivel: s.nivel || '', ciudad: s.ciudad || '', dia: s.fecha || '' })
+    setFiltros({ deporte: s.deporte || '', nivel: s.nivel || '', genero: s.genero || '', ciudad: s.ciudad || '', dia: s.fecha || '' })
   }
 
   return (
@@ -190,12 +191,21 @@ export default function Eventos() {
           ))}
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-[20px] border border-linea bg-superficie p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end sm:gap-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-[20px] border border-linea bg-superficie p-4 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end sm:gap-4">
           <div>
             <label htmlFor="f-nivel" className="etiqueta">Nivel</label>
             <select id="f-nivel" value={filtros.nivel} onChange={cambiar('nivel')} className="campo">
               <option value="">Todos</option>
               {Object.entries(NIVELES).map(([v, n]) => (
+                <option key={v} value={v}>{n}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-genero" className="etiqueta">Categoría</label>
+            <select id="f-genero" value={filtros.genero} onChange={cambiar('genero')} className="campo">
+              <option value="">Todas</option>
+              {Object.entries(GENEROS).map(([v, n]) => (
                 <option key={v} value={v}>{n}</option>
               ))}
             </select>
@@ -209,7 +219,7 @@ export default function Eventos() {
               ))}
             </datalist>
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div>
             <label htmlFor="f-dia" className="etiqueta">Día</label>
             <input id="f-dia" type="date" min={hoy()} value={filtros.dia} onChange={cambiar('dia')} className="campo" />
           </div>

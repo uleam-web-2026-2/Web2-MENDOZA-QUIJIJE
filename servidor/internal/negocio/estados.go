@@ -11,11 +11,17 @@ import (
 var deportes = map[string]bool{"futbol": true, "padel": true, "tenis": true, "basquet": true, "natacion": true}
 var niveles = map[string]bool{"casual": true, "amateur": true, "competitivo": true}
 
+// Categoría del evento por género. Un evento sin categoría es mixto.
+var generos = map[string]bool{"masculino": true, "femenino": true, "mixto": true}
+
+const GeneroPorDefecto = "mixto"
+
 // Deportes y Niveles son las listas cerradas, en orden alfabético (un mapa
 // no tiene orden). Hito 3 · IA: el asistente las pone en las instrucciones
 // del modelo y revisa contra ellas lo que el modelo responde.
 func Deportes() []string { return slices.Sorted(maps.Keys(deportes)) }
 func Niveles() []string  { return slices.Sorted(maps.Keys(niveles)) }
+func Generos() []string  { return slices.Sorted(maps.Keys(generos)) }
 
 var estados = map[string]bool{"reservada": true, "pago_por_verificar": true, "confirmada": true, "cancelada": true}
 

@@ -60,6 +60,7 @@ CREATE TABLE eventos (
     titulo         text NOT NULL,
     deporte        text NOT NULL,
     nivel          text NOT NULL,
+    genero         text NOT NULL DEFAULT 'mixto', -- masculino | femenino | mixto
     inicio         timestamptz NOT NULL,
     cupos          bigint NOT NULL,
     precio         numeric(8,2) NOT NULL DEFAULT 0, -- dólares

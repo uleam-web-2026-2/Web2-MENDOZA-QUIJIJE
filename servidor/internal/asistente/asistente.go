@@ -1,6 +1,6 @@
 // Package asistente es la función del negocio que usa un modelo: convierte
 // una frase («fútbol casual el sábado en Manta») en un filtro de búsqueda
-// sugerido (deporte, nivel, ciudad, fecha), que la persona revisa antes de
+// sugerido (deporte, nivel, categoría, ciudad, fecha), que la persona revisa antes de
 // buscar. Adaptado del paso 1.1 de la guía 2: allí era una reserva de cancha.
 //
 // No sabe qué proveedor hay detrás: habla con la interfaz Modelo.
@@ -40,6 +40,7 @@ var hora = time.FixedZone("Ecuador", -5*60*60)
 type Sugerencia struct {
 	Deporte string `json:"deporte"`
 	Nivel   string `json:"nivel"`
+	Genero  string `json:"genero"` // masculino | femenino | mixto
 	Ciudad  string `json:"ciudad"`
 	Fecha   string `json:"fecha"` // 2006-01-02, hora de Ecuador
 }
@@ -84,11 +85,12 @@ func instrucciones(ahora time.Time) string {
 		fmt.Fprintf(&b, " %s %s;", dias[d.Weekday()], d.Format("2006-01-02"))
 	}
 	b.WriteString("\n")
-	fmt.Fprintf(&b, "Deportes: %s.\nNiveles: %s.\n", strings.Join(negocio.Deportes(), ", "), strings.Join(negocio.Niveles(), ", "))
+	fmt.Fprintf(&b, "Deportes: %s.\nNiveles: %s.\nCategorías: %s.\n", strings.Join(negocio.Deportes(), ", "), strings.Join(negocio.Niveles(), ", "), strings.Join(negocio.Generos(), ", "))
 	b.WriteString(`Responde solo un objeto JSON con estas claves:
 "entendido": true si la frase busca un evento deportivo, false si no;
 "deporte": uno de la lista de deportes, o "" si la frase no lo dice;
 "nivel": uno de la lista de niveles, o "" si la frase no lo dice;
+"genero": una de la lista de categorías (masculino si dice hombres, femenino si dice mujeres, mixto si dice mixto), o "" si la frase no lo dice;
 "ciudad": la ciudad tal como está escrita en la frase, o "" si no la dice;
 "fecha": el día, con el formato 2006-01-02, o "" si la frase no lo dice.`)
 	return b.String()
@@ -108,6 +110,7 @@ func leer(texto, frase string, ahora time.Time) (Sugerencia, error) {
 		Entendido bool   `json:"entendido"`
 		Deporte   string `json:"deporte"`
 		Nivel     string `json:"nivel"`
+		Genero    string `json:"genero"`
 		Ciudad    string `json:"ciudad"`
 		Fecha     string `json:"fecha"`
 	}
@@ -121,6 +124,10 @@ func leer(texto, frase string, ahora time.Time) (Sugerencia, error) {
 	if r.Nivel != "" && !slices.Contains(negocio.Niveles(), r.Nivel) {
 		return Sugerencia{}, ErrNoEntendio
 	}
+	// La categoría que no está en la lista no filtra (no tumba lo demás).
+	if r.Genero != "" && !slices.Contains(negocio.Generos(), r.Genero) {
+		r.Genero = ""
+	}
 	// Fecha: bien escrita y desde hoy, contando «hoy» con la hora de
 	// Ecuador. En el formato 2006-01-02 el orden del texto es el de las fechas.
 	if r.Fecha != "" {
@@ -133,7 +140,7 @@ func leer(texto, frase string, ahora time.Time) (Sugerencia, error) {
 	if r.Ciudad != "" && !strings.Contains(strings.ToLower(frase), strings.ToLower(r.Ciudad)) {
 		r.Ciudad = ""
 	}
-	s := Sugerencia{Deporte: r.Deporte, Nivel: r.Nivel, Ciudad: r.Ciudad, Fecha: r.Fecha}
+	s := Sugerencia{Deporte: r.Deporte, Nivel: r.Nivel, Genero: r.Genero, Ciudad: r.Ciudad, Fecha: r.Fecha}
 	if s == (Sugerencia{}) {
 		return Sugerencia{}, ErrNoEntendio // ningún filtro: no se entendió qué busca
 	}

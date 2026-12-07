@@ -41,8 +41,9 @@ type Sede struct {
 type Evento struct {
 	ID            uint      `gorm:"primaryKey" json:"id"`
 	Titulo        string    `gorm:"not null" json:"titulo"`
-	Deporte       string    `gorm:"not null" json:"deporte"` // futbol | padel | tenis | basquet | natacion
-	Nivel         string    `gorm:"not null" json:"nivel"`   // casual | amateur | competitivo
+	Deporte       string    `gorm:"not null" json:"deporte"`              // futbol | padel | tenis | basquet | natacion
+	Nivel         string    `gorm:"not null" json:"nivel"`                // casual | amateur | competitivo
+	Genero        string    `gorm:"not null;default:mixto" json:"genero"` // masculino | femenino | mixto
 	Inicio        time.Time `gorm:"not null" json:"inicio"`
 	Cupos         int       `gorm:"not null" json:"cupos"`
 	Precio        float64   `gorm:"type:numeric(8,2);not null;default:0" json:"precio"`

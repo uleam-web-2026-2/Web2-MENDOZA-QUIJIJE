@@ -92,7 +92,7 @@ func resultado(w http.ResponseWriter, err error) bool {
 }
 func (m *Manejador) listarEventos(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	v, err := m.Servicio.ListarEventos(r.Context(), negocio.Filtro{Deporte: q.Get("deporte"), Nivel: q.Get("nivel"), Ciudad: q.Get("ciudad")})
+	v, err := m.Servicio.ListarEventos(r.Context(), negocio.Filtro{Deporte: q.Get("deporte"), Nivel: q.Get("nivel"), Genero: q.Get("genero"), Ciudad: q.Get("ciudad")})
 	if !resultado(w, err) {
 		responder(w, 200, v)
 	}

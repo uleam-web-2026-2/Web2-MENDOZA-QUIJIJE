@@ -41,6 +41,9 @@ func (q *consulta) Eventos(f negocio.Filtro) ([]modelo.Evento, error) {
 	if f.Nivel != "" {
 		db = db.Where("nivel = ?", f.Nivel)
 	}
+	if f.Genero != "" {
+		db = db.Where("genero = ?", f.Genero)
+	}
 	if f.Ciudad != "" {
 		db = db.Where("sede_id IN (?)", q.db.Model(&modelo.Sede{}).Select("id").Where("LOWER(ciudad) = LOWER(?)", f.Ciudad))
 	}

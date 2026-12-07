@@ -8,7 +8,7 @@ import { useCarga } from '../useCarga'
 import { useAvisos } from '../avisos'
 import { useSesion } from '../sesion'
 import { textos } from '../textos'
-import { DEPORTES, NIVELES, fechaHora, precio } from '../formato'
+import { DEPORTES, GENEROS, NIVELES, fechaHora, precio } from '../formato'
 import { Momentos, MensajeError } from '../componentes/Momentos'
 import { EtiquetaEstado, IconoDeporte, Volver } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
@@ -86,7 +86,7 @@ export default function Evento() {
                   <span className="icono-fila h-11 w-11">
                     <IconoDeporte deporte={e.deporte} className="h-5 w-5" />
                   </span>
-                  {DEPORTES[e.deporte] || e.deporte} · {NIVELES[e.nivel] || e.nivel}
+                  {DEPORTES[e.deporte] || e.deporte} · {NIVELES[e.nivel] || e.nivel} · {GENEROS[e.genero] || 'Mixto'}
                 </span>
                 <h1 className="titular">
                   {e.titulo}

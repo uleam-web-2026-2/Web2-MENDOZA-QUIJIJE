@@ -6,7 +6,7 @@ import { api, mensajeDe } from '../api'
 import { useCarga } from '../useCarga'
 import { useMostrarAviso } from '../avisos'
 import { textos } from '../textos'
-import { DEPORTES, NIVELES } from '../formato'
+import { DEPORTES, GENEROS, NIVELES } from '../formato'
 import { Momentos, MensajeError } from '../componentes/Momentos'
 import { Encabezado, Volver } from '../componentes/Piezas'
 
@@ -20,7 +20,7 @@ export default function CrearEvento() {
   const navegar = useNavigate()
   const mostrar = useMostrarAviso()
   const sedes = useCarga(() => api.sedes(), [])
-  const [d, setD] = useState({ titulo: '', deporte: 'futbol', nivel: 'casual', inicio: '', cupos: '10', precio: '0', sede_id: '' })
+  const [d, setD] = useState({ titulo: '', deporte: 'futbol', nivel: 'casual', genero: 'mixto', inicio: '', cupos: '10', precio: '0', sede_id: '' })
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
@@ -53,6 +53,7 @@ export default function CrearEvento() {
         titulo: d.titulo.trim(),
         deporte: d.deporte,
         nivel: d.nivel,
+        genero: d.genero,
         inicio: aInicio(d.inicio),
         cupos: Number(d.cupos),
         precio: Math.round(Number(d.precio) * 100) / 100,
@@ -91,7 +92,7 @@ export default function CrearEvento() {
               'Título',
               <input id="titulo" maxLength={120} value={d.titulo} onChange={cambiar('titulo')} onBlur={tocar('titulo')} placeholder="Fútbol de los sábados" className="campo" />,
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               {campo(
                 'deporte',
                 'Deporte',
@@ -106,6 +107,15 @@ export default function CrearEvento() {
                 'Nivel',
                 <select id="nivel" value={d.nivel} onChange={cambiar('nivel')} className="campo">
                   {Object.entries(NIVELES).map(([v, n]) => (
+                    <option key={v} value={v}>{n}</option>
+                  ))}
+                </select>,
+              )}
+              {campo(
+                'genero',
+                'Categoría',
+                <select id="genero" value={d.genero} onChange={cambiar('genero')} className="campo">
+                  {Object.entries(GENEROS).map(([v, n]) => (
                     <option key={v} value={v}>{n}</option>
                   ))}
                 </select>,

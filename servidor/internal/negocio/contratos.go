@@ -31,11 +31,12 @@ type Actor struct {
 	ID  uint
 	Rol string
 }
-type Filtro struct{ Deporte, Nivel, Ciudad string }
+type Filtro struct{ Deporte, Nivel, Genero, Ciudad string }
 type CrearEvento struct {
 	Titulo  string    `json:"titulo"`
 	Deporte string    `json:"deporte"`
 	Nivel   string    `json:"nivel"`
+	Genero  string    `json:"genero"` // masculino | femenino | mixto; vacío = mixto
 	Inicio  time.Time `json:"inicio"`
 	Cupos   int       `json:"cupos"`
 	Precio  float64   `json:"precio"`

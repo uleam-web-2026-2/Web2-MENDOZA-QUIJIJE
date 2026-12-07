@@ -29,6 +29,7 @@ type (
 		Titulo      string    `json:"titulo"`
 		Deporte     string    `json:"deporte"`
 		Nivel       string    `json:"nivel"`
+		Genero      string    `json:"genero"`
 		Inicio      time.Time `json:"inicio"`
 		Precio      float64   `json:"precio"`
 		Cupos       int       `json:"cupos"`
@@ -63,6 +64,7 @@ type (
 	FiltroEventos struct {
 		Deporte string `json:"deporte,omitempty" jsonschema:"opcional: futbol, padel, tenis, basquet o natacion"`
 		Nivel   string `json:"nivel,omitempty" jsonschema:"opcional: casual, amateur o competitivo"`
+		Genero  string `json:"genero,omitempty" jsonschema:"opcional: masculino, femenino o mixto"`
 		Ciudad  string `json:"ciudad,omitempty" jsonschema:"opcional: la ciudad de la sede, por ejemplo Manta"`
 	}
 	ConEvento struct {
@@ -80,7 +82,7 @@ type (
 )
 
 func deEvento(v negocio.EventoVista) Evento {
-	e := Evento{ID: v.ID, Titulo: v.Titulo, Deporte: v.Deporte, Nivel: v.Nivel, Inicio: v.Inicio, Precio: v.Precio,
+	e := Evento{ID: v.ID, Titulo: v.Titulo, Deporte: v.Deporte, Nivel: v.Nivel, Genero: v.Genero, Inicio: v.Inicio, Precio: v.Precio,
 		Cupos: v.Cupos, CuposLibres: v.CuposLibres, Sede: v.Sede.Nombre, Ciudad: v.Sede.Ciudad}
 	if v.MiInscripcion != nil {
 		i := deInscripcion(*v.MiInscripcion)
@@ -102,10 +104,10 @@ func Nuevo(s *negocio.Servicio) *mcp.Server {
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "buscar_eventos",
-		Description: "Busca los eventos deportivos publicados, con sus cupos libres. Se puede filtrar por deporte, nivel y ciudad.",
+		Description: "Busca los eventos deportivos publicados, con sus cupos libres. Se puede filtrar por deporte, nivel, categoría (masculino, femenino o mixto) y ciudad.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in FiltroEventos) (*mcp.CallToolResult, ListaDeEventos, error) {
 		p := quien(req)
-		lista, err := s.ListarEventos(ctx, negocio.Filtro{Deporte: in.Deporte, Nivel: in.Nivel, Ciudad: in.Ciudad})
+		lista, err := s.ListarEventos(ctx, negocio.Filtro{Deporte: in.Deporte, Nivel: in.Nivel, Genero: in.Genero, Ciudad: in.Ciudad})
 		salida := ListaDeEventos{Eventos: []Evento{}}
 		for _, v := range lista {
 			salida.Eventos = append(salida.Eventos, deEvento(v))

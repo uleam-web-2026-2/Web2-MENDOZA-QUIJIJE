@@ -72,7 +72,8 @@ func migrarConDueno(c configuracion.Config, cfg *gorm.Config) error {
 
 // catalogoConDueno corre con go run . -catalogo: solo necesita
 // MIGRACION_DATABASE_URL (el dueño de las tablas) y agrega las canchas y los
-// eventos del catálogo. No toca tablas, usuarios ni permisos.
+// eventos del catálogo. Agrega a las tablas lo que les falte, sin tocar
+// usuarios ni permisos.
 func catalogoConDueno(cfg *gorm.Config) error {
 	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
 		return err
@@ -90,5 +91,10 @@ func catalogoConDueno(cfg *gorm.Config) error {
 		return err
 	}
 	defer sqlDB.Close()
+	// Primero las tablas al día (por ejemplo, la columna genero de eventos);
+	// AutoMigrate solo agrega lo que falta y no borra nada.
+	if err := datos.Migrar(db); err != nil {
+		return err
+	}
 	return datos.SembrarCatalogo(db)
 }

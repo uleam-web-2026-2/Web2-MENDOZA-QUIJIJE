@@ -3,6 +3,7 @@ const ZONA = 'America/Guayaquil'
 
 export const DEPORTES = { futbol: 'Fútbol', padel: 'Pádel', tenis: 'Tenis', basquet: 'Básquet', natacion: 'Natación' }
 export const NIVELES = { casual: 'Casual', amateur: 'Amateur', competitivo: 'Competitivo' }
+export const GENEROS = { masculino: 'Masculino', femenino: 'Femenino', mixto: 'Mixto' }
 export const ESTADOS = {
   reservada: 'Reservada',
   pago_por_verificar: 'Pago por verificar',
