@@ -154,3 +154,117 @@ Si a alguien le cambian el rol con la conexión abierta, la conexión sigue con 
 
 ### Uso de IA en el reto
 Claude Code (Claude Opus 5.5) escribió `AvisarAlNegocio`, el rol por conexión en `Avisos`, las pruebas `TestReto…` y D4, y corrió las pruebas y Bruno. La pareja tiene que revisar D4 para poder explicar en la defensa dónde se decide quién recibe cada aviso.
+
+## Hito 3
+
+> Borrador armado con los datos del código. Sebastián lo revisa y lo ajusta con sus palabras antes
+> de la defensa. La 6 se completa con las pruebas con usuarios.
+
+### 1 · Broker o tabla de pendientes para la cola
+
+**Qué elegimos.** Una tabla de pendientes en PostgreSQL, `cola_mensajes`, en la base de la API. La
+API guarda la solicitud de pago y el mensaje `cobro_pedido` en la misma transacción; pagos revisa la
+tabla cada 2 segundos con `FOR UPDATE SKIP LOCKED` y responde con `cobro_resuelto` en la misma tabla.
+
+**Qué descartamos.** Un broker aparte (RabbitMQ, Redis o NATS).
+
+**Por qué.** Con la tabla, la solicitud y el mensaje quedan juntos o no queda ninguno: no hay un pago
+guardado sin mensaje ni un mensaje sin pago. No suma otro servicio que publicar y mantener despierto
+en un plan gratis, y la base ya estaba en Neon. Pagos entra con su usuario `pagos_cola`, que solo ve
+esa tabla. Lo que cedemos: hasta 2 segundos de espera y consultas a la base aunque no haya mensajes.
+
+### 2 · Cómo evitamos cobrar dos veces
+
+**Qué elegimos.** Una clave de idempotencia, `clave`, que la API genera una vez por pago
+(`rand.Text()`) y viaja en los dos mensajes. En pagos es la `PRIMARY KEY` de `cobros` y el cobro se
+inserta con `ON CONFLICT (clave) DO NOTHING`; en la API es `UNIQUE` en `solicitudes_pago`. Un
+`cobro_resuelto` repetido no cambia nada porque la solicitud ya no está pendiente, y un segundo pago
+de la misma inscripción responde 409.
+
+**Qué descartamos.** Revisar primero si el cobro existe y después insertarlo, o confiar en que el
+botón no se apriete dos veces.
+
+**Por qué.** Entre revisar e insertar puede colarse el mismo mensaje leído dos veces; la restricción
+de la base no deja pasar el segundo aunque lleguen a la vez. La cola entrega «al menos una vez», así
+que el mensaje repetido es normal y tiene que ser inofensivo. Lo comprueba
+`TestMismoPagoDosVecesSeCobraUnaVez` en la integración continua.
+
+### 3 · WebSocket frente a SSE y sondeo
+
+**Qué elegimos.** WebSocket en `GET /ws?token=…`, con el token revisado antes de abrir la conexión y
+los mismos orígenes que CORS.
+
+**Qué descartamos.** SSE (`EventSource`) y el sondeo (preguntar cada pocos segundos).
+
+**Por qué.** Lo explicamos en «Semana 13 · D1»: el aviso tiene que llegar sin recargar y solo al dueño.
+El sondeo gasta peticiones aunque no pase nada, llega con retraso y despierta la API del plan gratis
+a cada rato. `EventSource` es del navegador, y pensamos en una app Android para el jugador: la misma
+ruta `/ws` sirve en los dos.
+
+### 4 · Por qué los reportes van por GraphQL y el resto por REST
+
+**Qué elegimos.** `POST /graphql` solo para los dos reportes del organizador
+(`inscripcionesPorEstado` y `eventosMasPedidos`), con profundidad máxima 8. Todo lo demás sigue en REST.
+
+**Qué descartamos.** Pasar toda la API a GraphQL, o hacer los reportes como rutas REST fijas.
+
+**Por qué.** Los reportes solo leen y juntan datos con forma de árbol (cada evento con su conteo por
+estado): la pantalla pide en una sola petición los campos que muestra. Las acciones (inscribirse,
+pagar, cambiar estado) necesitan un código HTTP por respuesta (401, 403, 409, 422) y el contrato
+`openapi.yaml` que ya se revisa con `redocly lint`; en GraphQL todo responde 200 con `errors`.
+
+### 5 · La plataforma del cliente
+
+**Qué elegimos.** Una aplicación web (Vite + React) publicada como sitio estático en Render:
+https://eventosports-web.onrender.com
+
+**Qué descartamos.** Empezar por una app Android (o React Native / Flutter).
+
+**Por qué.** Las personas llegan desde una publicación en una red social: con un enlace la app abre al
+instante, sin instalar nada, en el celular y en la computadora. El código de origen (`?ref=`), el
+cupón y la analítica de terceros funcionan directamente en la página, y el sitio estático es gratis.
+El organizador trabaja sentado y le sirve la web; la app Android para el jugador queda para después
+(ver `docs/hito3_declaracion.md`).
+
+### 6 · Qué cambiamos por las pruebas con usuarios que no habríamos visto solos
+
+**Qué cambiamos.** _(Pendiente: se llena con la tabla «problema → cambio → commit» de
+`docs/hito3/pruebas/`.)_
+
+**Por qué.** _(Pendiente.)_
+
+### 7 · Los dos proveedores de IA y cómo se cambia de uno a otro
+
+**Qué elegimos.** Google Gemini (`gemini-3.5-flash-lite`, por defecto) y Groq (`openai/gpt-oss-20b`).
+El negocio habla con la interfaz `Modelo` (`servidor/internal/asistente`) y hay un adaptador por
+proveedor en `servidor/internal/modelos`. `Elegir` lee la variable `PROVEEDOR_IA` (`gemini` o `groq`):
+se cambia en Render (o en `.env`) y se reinicia, sin tocar el código.
+
+**Qué descartamos.** Llamar al modelo desde el cliente, depender de un solo proveedor y los
+proveedores que piden tarjeta.
+
+**Por qué.** La clave solo vive en el servidor. Los dos tienen nivel gratuito sin tarjeta y corren en
+infraestructuras distintas: si uno cae o cambia, se pasa al otro (el modelo `llama-3.3-70b-versatile`
+de Groq dejó de existir y lo cambiamos por `openai/gpt-oss-20b` con la misma variable). La respuesta
+del modelo se espera como máximo 10 segundos, para contestar antes de los 15 del servidor, y el uso
+se limita a 20 por hora y por usuario (429).
+
+### 8 · Qué herramientas expone el servidor MCP y cuáles dejamos fuera
+
+**Qué elegimos.** Seis herramientas en `/mcp`, con el mismo token y las mismas reglas que la API:
+`buscar_eventos`, `ver_evento`, `mis_inscripciones`, `inscribirme`, `cambiar_estado` e
+`inscritos_de_mi_evento`. Cada una llama al mismo servicio del negocio, así que un organizador no
+puede inscribirse y un jugador no ve los inscritos de un evento.
+
+**Qué descartamos.** Crear eventos, pagar con tarjeta, registrarse o iniciar sesión y los reportes.
+
+**Por qué.** Un asistente actúa en nombre de la persona y puede equivocarse al entender una frase.
+Dejamos lo que se consulta y lo que se puede deshacer dentro de las transiciones permitidas
+(inscribirse, cancelar). Publicar un evento con precio y cupos, o pagar, se hace en la pantalla, donde
+la persona ve lo que confirma; las credenciales y la tarjeta nunca pasan por un asistente; y los
+reportes ya están en GraphQL.
+
+### Uso de IA en el hito 3
+
+Uso de IA: hecho en conjunto por Sebastián y Claude Code (Claude Opus 5.5): pagos y su cola, la IA,
+GraphQL, el servidor MCP, el cliente web, el esquema, la hoja y este borrador de decisiones.
