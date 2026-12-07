@@ -168,13 +168,13 @@ Para comprobar los permisos: `inscribirme` con el token de **luis** (organizador
 > Pendiente: se completa después de la publicación en la red social.
 
 - **Fecha de la publicación:** _(pendiente)_ · enlace: `https://eventosports-web.onrender.com/?ref=<red>`
-- **Analítica de terceros:** Cloudflare Web Analytics (sin cookies), en `index.html` y `privacidad.html`.
+- **Analítica de terceros:** Umami Cloud (sin cookies), en `index.html` y `privacidad.html`.
 - **Consulta del embudo:** `docs/hito3/embudo.sql` (deja fuera el origen `prueba`).
 
 | Fuente | Llegaron | Se registraron | Completaron con el cupón |
 | --- | --- | --- | --- |
 | Nuestra tabla (`embudo`) | _(pendiente)_ | _(pendiente)_ | _(pendiente)_ |
-| Cloudflare Web Analytics | _(pendiente)_ | — | — |
+| Umami Cloud | _(pendiente)_ | — | — |
 | Red social | _(pendiente)_ | — | — |
 
 Capturas: `docs/hito3/red_social/`.

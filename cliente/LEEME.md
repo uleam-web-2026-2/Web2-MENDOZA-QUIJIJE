@@ -84,4 +84,4 @@ Pagos con tarjeta de demostración: `4242 4242 4242 4242` se aprueba y `4000 000
 | `public/og.png` | La imagen de la tarjeta al compartir (1200×630). |
 | `public/fuentes/geist.woff2` | La letra Geist (licencia OFL) para la página de privacidad, que no pasa por Vite. |
 
-`index.html` lleva `og:title`, `og:description` y `og:image`, y la analítica de terceros (Cloudflare Web Analytics, sin cookies).
+`index.html` lleva `og:title`, `og:description` y `og:image`, y la analítica de terceros (Umami Cloud, sin cookies).
