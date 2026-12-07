@@ -116,9 +116,13 @@ export default function Eventos() {
     setCiudades((antes) => [...new Set([...antes, ...(carga.datos || []).map((e) => e.sede?.ciudad).filter(Boolean)])].sort())
   }, [carga.fase, carga.datos])
 
-  // GET /eventos no filtra por día: ese filtro se aplica aquí, en hora de Ecuador.
+  // GET /eventos no filtra por día: ese filtro se aplica aquí, en hora de Ecuador,
+  // y la lista va del más próximo al más lejano.
   const visibles = useMemo(
-    () => (carga.datos || []).filter((e) => !filtros.dia || diaDe(e.inicio) === filtros.dia),
+    () =>
+      (carga.datos || [])
+        .filter((e) => !filtros.dia || diaDe(e.inicio) === filtros.dia)
+        .sort((a, b) => new Date(a.inicio) - new Date(b.inicio)),
     [carga.datos, filtros.dia],
   )
 

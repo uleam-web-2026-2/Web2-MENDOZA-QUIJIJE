@@ -35,6 +35,20 @@ usaba `ALTER ROLE` y fallaba. Se corrigió en el commit `36ca341`: ahora solo
 cambia la clave, `LOGIN`, `CREATEROLE` e `INHERIT`, y revisa los otros cuatro
 atributos en `pg_roles`. La prueba `TestPrepararUsuarioAPIDosVeces` lo cubre.
 
+## Catálogo de canchas y eventos (6-dic-2026)
+Para que la página publicada no se vea vacía, `servidor/internal/datos/catalogo.go`
+trae 8 canchas (Manta, Portoviejo, Jaramijó y Montecristi) y 18 eventos de los
+cinco deportes, organizados por luis, con fechas de 1 a 24 días desde el día en
+que se cargan. Se cargan con el dueño de las tablas:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\servidor\scripts\catalogo-neon.ps1
+```
+
+El script pide la cadena de `neondb_owner` sin mostrarla y corre
+`go run . -catalogo`. No cambia tablas, claves ni permisos, ni hay que tocar
+Render. Usa ids desde 101 con `FirstOrCreate`: repetirlo no duplica nada.
+
 ## API (Render - Web Service)
 - **URL:** https://eventosports.onrender.com
 - **Rama:** `despliegue` · **Root Directory:** `servidor` · **Language:** Go

@@ -5,6 +5,9 @@ import (
 	"eventosports/internal/configuracion"
 	"eventosports/internal/datos"
 	"net/url"
+	"os"
+
+	"github.com/joho/godotenv"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -65,4 +68,27 @@ func migrarConDueno(c configuracion.Config, cfg *gorm.Config) error {
 	}
 	claveCola, _ := cola.User.Password()
 	return datos.PrepararUsuarioCola(db, cola.User.Username(), claveCola)
+}
+
+// catalogoConDueno corre con go run . -catalogo: solo necesita
+// MIGRACION_DATABASE_URL (el dueño de las tablas) y agrega las canchas y los
+// eventos del catálogo. No toca tablas, usuarios ni permisos.
+func catalogoConDueno(cfg *gorm.Config) error {
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	cadena := os.Getenv("MIGRACION_DATABASE_URL")
+	if cadena == "" {
+		return errors.New("falta MIGRACION_DATABASE_URL (el usuario dueño de las tablas)")
+	}
+	db, err := gorm.Open(postgres.Open(cadena), cfg)
+	if err != nil {
+		return errors.New("no se pudo conectar con MIGRACION_DATABASE_URL")
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	defer sqlDB.Close()
+	return datos.SembrarCatalogo(db)
 }
