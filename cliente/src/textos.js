@@ -43,7 +43,7 @@ export const textos = {
     empezado: 'Este evento ya empezó.',
     inscribiendo: 'Guardando tu cupo…',
     inscrito: 'Listo. Tu cupo quedó reservado.',
-    siguientePaso: 'Paga con tarjeta o registra tu transferencia para asegurar el cupo.',
+    siguientePaso: 'Paga con DeUna, en efectivo, con tarjeta o registra tu transferencia para asegurar el cupo.',
     siguientePasoGratis: 'Es gratis: confirma tu inscripción para asegurar el cupo.',
     entrarParaInscribirte: 'Inicia sesión para inscribirte',
   },
@@ -140,7 +140,7 @@ export const textos = {
     inscripcionNueva: 'Nueva inscripción en tu evento.',
     estadoCambiado: (estado) => `Tu inscripción pasó a «${estado}».`,
     pagoAprobado: 'Pago aprobado. Tu inscripción quedó «Confirmada».',
-    pagoAprobadoOrganizador: 'Llegó un pago con tarjeta en tu evento.',
+    pagoAprobadoOrganizador: 'Llegó un pago en tu evento.',
     pagoRechazado: (motivo) => `El pago no pasó${motivo ? `: ${motivo}` : ''}. Puedes intentar de nuevo.`,
   },
 }

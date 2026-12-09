@@ -12,9 +12,18 @@ import { Momentos } from '../componentes/Momentos'
 import { EtiquetaEstado, IconoDeporte, Volver } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
+import { BotonesPagoLocal, EstadoPagoLocal, usePagoLocal } from '../componentes/PagoLocal'
 
 function Detalle({ inscripcion, evento, rol, alCambiar }) {
   const { pago, recargar } = usePago(inscripcion.id, evento.precio > 0)
+  const { pagoLocal, recargarLocal } = usePagoLocal(inscripcion.id, evento.precio > 0)
+  // Un pago local por confirmar ocupa la inscripción: no se ofrece otro medio.
+  const localEnCurso = pagoLocal?.estado === 'por_confirmar'
+  const ofrecerLocal = rol === 'jugador' && inscripcion.estado === 'reservada' && evento.precio > 0 && pago?.estado !== 'pendiente' && pagoLocal !== undefined && !localEnCurso
+  const cambiado = () => {
+    recargarLocal()
+    alCambiar()
+  }
   return (
     <article>
       <header className="grid gap-6 border-b border-linea pb-10 lg:grid-cols-[.42fr_1.58fr] lg:gap-[clamp(28px,5vw,76px)]">
@@ -62,7 +71,9 @@ function Detalle({ inscripcion, evento, rol, alCambiar }) {
         <div className="space-y-5">
           <EtiquetaEstado estado={inscripcion.estado} />
           {evento.precio > 0 && <EstadoPago pago={pago} detalle onRevisar={recargar} />}
-          <Acciones inscripcion={inscripcion} evento={evento} rol={rol} alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
+          {evento.precio > 0 && <EstadoPagoLocal pago={pagoLocal} inscripcionId={inscripcion.id} rol={rol} alCambiar={cambiado} />}
+          {ofrecerLocal && <BotonesPagoLocal inscripcionId={inscripcion.id} alPagar={cambiado} />}
+          <Acciones inscripcion={inscripcion} evento={evento} rol={rol} alCambiar={cambiado} pagoPendiente={pago?.estado === 'pendiente'} pagoLocalEnCurso={localEnCurso} />
         </div>
       </div>
     </article>
