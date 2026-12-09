@@ -202,13 +202,34 @@ Capturas en `docs/hito3/red_social/`: `whatsapp_estado.png`, `instagram_publicac
 
 ## 9 · El cambio anunciado
 
-> Se completa el lunes 7 de diciembre.
+El pedido: pagar con DeUna y en efectivo, dentro de la API principal. Qué se hizo y cómo se muestra
+en vivo: `docs/hito3/cambio_del_cliente.md`.
 
-- Pull request: _(pendiente)_ · rama `cambio-del-cliente` · predicción en `docs/hito3/prediccion.md`.
+- Pull request: [#1 «Cambio del cliente»](https://github.com/uleam-web-2026-2/Web2-MENDOZA-QUIJIJE/pull/1), abierto hacia `main` y sin fusionar · rama `cambio-del-cliente` · predicción en
+  `docs/hito3/prediccion.md` (commit `74666d7`, subido solo y antes que el código).
+- Parte medida (criterios 8 y 9): commit `7dc63f2`, cerrada con `docs/hito3/listos-8-9.md`
+  (`94a4717`). DeUna (criterios 1 a 7) va después, en `9ad0fb9`.
+- Pruebas: `TestCriterio2…`, `TestCriterio4…`, `TestCriterio5…`, `TestCriterio8…` y
+  `TestCriterio9…`, en verde en la integración continua. No cambia ningún archivo de `pagos/` ni
+  ninguna prueba que ya existía.
 
-| Archivo | Predicho | Tocado de verdad |
+| Archivo | Predicho | Tocado de verdad (hasta `listos-8-9.md`) |
 | --- | --- | --- |
-| _(pendiente)_ | | |
+| `servidor/internal/modelo/modelos.go` | Sí | Sí |
+| `servidor/internal/negocio/pagos_locales.go` (nuevo) | Sí | Sí |
+| `servidor/internal/negocio/pagos.go` | Sí | Sí |
+| `servidor/internal/negocio/servicio.go` | Sí | Sí |
+| `servidor/internal/datos/almacen_gorm.go` | Sí | Sí |
+| `servidor/internal/datos/base.go` | Sí | Sí |
+| `servidor/internal/datos/permisos.go` | Sí | Sí |
+| `servidor/internal/eventosports/pagos.go` | Sí | Sí |
+| `servidor/internal/eventosports/rutas.go` | Sí | Sí |
+| `servidor/internal/eventosports/pago_local_test.go` (nuevo) | Sí | Sí |
+
+Los 10 predichos se tocaron y no se tocó ninguno fuera de la predicción (sin contar `docs/`): 100 % y
+100 %. En esa parte se agregaron 564 líneas y se borraron 2 (sin contar `docs/`). Después, DeUna tocó
+además `negocio/reportes.go`, `reportes/reportes.go`, `reportes/esquema.graphql` y la prueba nueva
+`eventosports/pago_deuna_test.go`, fuera de la parte medida.
 
 ## 10 · Recuadro de cumplimiento
 
@@ -217,6 +238,6 @@ Capturas en `docs/hito3/red_social/`: `whatsapp_estado.png`, `instagram_publicac
 ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez ·
 ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 ·
 ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario ·
-☐ Pull request del cambio con su predicción · ☑ Integración continua en verde
+☑ Pull request del cambio con su predicción · ☑ Integración continua en verde
 
 La declaración de la plataforma y del contrato de los mensajes está en `docs/hito3_declaracion.md`.

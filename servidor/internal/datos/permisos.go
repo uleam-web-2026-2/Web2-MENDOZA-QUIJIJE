@@ -26,13 +26,16 @@ var permisosAPI = []struct{ tabla, permisos string }{
 	{"embudo", "SELECT, INSERT, UPDATE (completo_con_cupon)"},
 	// Hito 3 · pagos: la solicitud solo cambia al llegar cobro_resuelto.
 	{"solicitudes_pago", "SELECT, INSERT, UPDATE (estado, monto_cobrado, motivo, resuelto)"},
+	// Cambio del cliente: el pago local solo cambia de estado al confirmarse,
+	// vencerse o anularse.
+	{"pagos_locales", "SELECT, INSERT, UPDATE (estado, comprobante, resuelto)"},
 	// La cola: la API publica cobro_pedido y marca procesado cobro_resuelto.
 	{"cola_mensajes", "SELECT, INSERT, UPDATE (procesado_en)"},
 }
 
 // Las tablas en las que la API inserta toman el id de una secuencia, que es
 // otro objeto de la base y tiene su propio permiso.
-var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq", "solicitudes_pago_id_seq", "cola_mensajes_id_seq"}
+var secuenciasAPI = []string{"cuentas_id_seq", "eventos_id_seq", "inscripciones_id_seq", "pagos_id_seq", "solicitudes_pago_id_seq", "pagos_locales_id_seq", "cola_mensajes_id_seq"}
 
 // Hito 3 · pagos entra a la base de la API solo para la cola, con su propio
 // usuario: lee y publica mensajes, y nada más (ni cuentas, ni inscripciones).

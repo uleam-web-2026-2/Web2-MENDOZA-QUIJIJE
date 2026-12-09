@@ -33,12 +33,17 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	migrar := flag.Bool("migrar", false, "con el dueño de las tablas: migra, siembra y da permisos al usuario de la API; después termina")
 	catalogo := flag.Bool("catalogo", false, "con el dueño de las tablas: agrega las canchas y los eventos del catálogo; después termina")
+	pagosDemo := flag.Bool("pagos-demo", false, "solo en local: el catálogo y además pagos de ejemplo con DeUna y efectivo; después termina")
 	flag.Parse()
-	if *catalogo {
-		if err := catalogoConDueno(&gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}); err != nil {
+	if *catalogo || *pagosDemo {
+		if err := catalogoConDueno(&gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}, *pagosDemo); err != nil {
 			log.Fatal("catálogo: ", err)
 		}
-		log.Println("catálogo listo: canchas y eventos agregados")
+		if *pagosDemo {
+			log.Println("catálogo y pagos de ejemplo listos: DeUna y efectivo por confirmar, confirmados y vencidos")
+		} else {
+			log.Println("catálogo listo: canchas y eventos agregados")
+		}
 		return
 	}
 	c, err := configuracion.Leer()

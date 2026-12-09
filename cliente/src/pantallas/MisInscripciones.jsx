@@ -10,11 +10,18 @@ import { Momentos } from '../componentes/Momentos'
 import { Encabezado, EtiquetaEstado, IconoDeporte } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
+import { BotonesPagoLocal, EstadoPagoLocal, usePagoLocal } from '../componentes/PagoLocal'
 
 function Fila({ inscripcion, numero, alCambiar }) {
   const ev = inscripcion.evento || {}
   const esperaPago = inscripcion.estado === 'reservada' && ev.precio > 0
   const { pago } = usePago(inscripcion.id, esperaPago)
+  const { pagoLocal, recargarLocal } = usePagoLocal(inscripcion.id, esperaPago)
+  const localEnCurso = pagoLocal?.estado === 'por_confirmar'
+  const cambiado = () => {
+    recargarLocal()
+    alCambiar?.()
+  }
   return (
     <li className="fila">
       <div className="grid grid-cols-[36px_1fr] gap-x-4 gap-y-4 py-7 md:grid-cols-[48px_64px_minmax(0,1fr)_auto] md:gap-x-6">
@@ -35,7 +42,9 @@ function Fila({ inscripcion, numero, alCambiar }) {
             </p>
           </div>
           {esperaPago && <EstadoPago pago={pago} />}
-          <Acciones inscripcion={inscripcion} evento={ev} rol="jugador" alCambiar={alCambiar} pagoPendiente={pago?.estado === 'pendiente'} />
+          {esperaPago && <EstadoPagoLocal pago={pagoLocal} inscripcionId={inscripcion.id} rol="jugador" alCambiar={cambiado} />}
+          {esperaPago && pago?.estado !== 'pendiente' && pagoLocal !== undefined && !localEnCurso && <BotonesPagoLocal inscripcionId={inscripcion.id} alPagar={cambiado} />}
+          <Acciones inscripcion={inscripcion} evento={ev} rol="jugador" alCambiar={cambiado} pagoPendiente={pago?.estado === 'pendiente'} pagoLocalEnCurso={localEnCurso} />
           <Link to={`/inscripciones/${inscripcion.id}`} className="enlace inline-block text-sm">
             Ver detalle
           </Link>
@@ -57,7 +66,7 @@ export default function MisInscripciones() {
 
   return (
     <div>
-      <Encabezado etiqueta="01 / Jugador" titulo="Mis inscripciones." remate="Tu cupo y lo que falta." texto="Una reserva se asegura cuando pagas con tarjeta o cuando el organizador verifica tu transferencia." />
+      <Encabezado etiqueta="01 / Jugador" titulo="Mis inscripciones." remate="Tu cupo y lo que falta." texto="Una reserva se asegura cuando pagas con tarjeta, o cuando el organizador confirma tu pago con DeUna, en efectivo o por transferencia." />
       <Momentos
         carga={carga}
         t={textos.misInscripciones}

@@ -38,6 +38,38 @@ func soloOrganizador(a Actor) error {
 	return nil
 }
 
+// PagoPorMedio: los pagos de los eventos del organizador con un medio
+// (criterio 7). Monto en centavos.
+type PagoPorMedio struct {
+	Medio        string
+	Pagados      int
+	Monto        int
+	PorConfirmar int
+}
+
+// ConsultaPorMedio la cumple el almacén de PostgreSQL. Va aparte de
+// Consulta para que los dobles de prueba que ya existen no cambien.
+type ConsultaPorMedio interface {
+	PagosPorMedio(organizadorID uint, ahora time.Time) ([]PagoPorMedio, error)
+}
+
+// ReportePagosPorMedio: tarjeta, transferencia, deuna y efectivo, siempre
+// los cuatro y en ese orden, aunque alguno tenga cero.
+func (s *Servicio) ReportePagosPorMedio(ctx context.Context, a Actor) ([]PagoPorMedio, error) {
+	if err := soloOrganizador(a); err != nil {
+		return nil, err
+	}
+	q, ok := s.Almacen.ConContexto(ctx).(ConsultaPorMedio)
+	if !ok {
+		return []PagoPorMedio{}, nil
+	}
+	v, err := q.PagosPorMedio(a.ID, s.reloj())
+	if v == nil {
+		v = []PagoPorMedio{}
+	}
+	return v, err
+}
+
 // ReporteInscripcionesPorEstado suma las inscripciones de todos los
 // eventos del organizador, por estado.
 func (s *Servicio) ReporteInscripcionesPorEstado(ctx context.Context, a Actor) ([]ConteoEstado, error) {

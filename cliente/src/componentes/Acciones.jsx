@@ -8,7 +8,7 @@ import { api } from '../api'
 import { textos } from '../textos'
 import { MensajeError } from './Momentos'
 
-export function Acciones({ inscripcion, evento, rol, alCambiar, pagoPendiente = false }) {
+export function Acciones({ inscripcion, evento, rol, alCambiar, pagoPendiente = false, pagoLocalEnCurso = false }) {
   const [trabajando, setTrabajando] = useState('')
   const [error, setError] = useState(null)
   const [transferencia, setTransferencia] = useState(null) // {banco, referencia} cuando el formulario está abierto
@@ -47,7 +47,7 @@ export function Acciones({ inscripcion, evento, rol, alCambiar, pagoPendiente = 
 
   const botones = []
   if (rol === 'jugador') {
-    if (estado === 'reservada' && conPrecio && !pagoPendiente) {
+    if (estado === 'reservada' && conPrecio && !pagoPendiente && !pagoLocalEnCurso) {
       botones.push(
         <Link key="tarjeta" to={`/inscripciones/${id}/pago`} className="boton-principal">
           <CreditCard className="h-4 w-4" aria-hidden="true" />

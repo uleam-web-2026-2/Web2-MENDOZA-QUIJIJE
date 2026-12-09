@@ -95,6 +95,28 @@ type SolicitudPago struct {
 
 func (SolicitudPago) TableName() string { return "solicitudes_pago" }
 
+// PagoLocal es un pago que confirma el organizador a mano (cambio del
+// cliente): con DeUna, con el número de comprobante, o en efectivo en el
+// local, sin comprobante. Vive en la API
+// principal, no en pagos. Mientras está por_confirmar la inscripción sigue
+// reservada; si nadie lo confirma antes de Vence, el pago se vence. Si la
+// inscripción se cancela antes, el pago se anula. Monto en centavos.
+type PagoLocal struct {
+	ID            uint        `gorm:"primaryKey" json:"id"`
+	InscripcionID uint        `gorm:"not null;index" json:"inscripcion_id"`
+	Medio         string      `gorm:"not null" json:"medio"`                // deuna | efectivo
+	Referencia    string      `gorm:"not null;uniqueIndex" json:"referencia"` // única, la ve el jugador
+	Monto         int         `gorm:"not null" json:"monto"`
+	Comprobante   string      `gorm:"not null;default:''" json:"comprobante"`
+	Estado        string      `gorm:"not null;default:por_confirmar" json:"estado"` // por_confirmar | confirmado | vencido | anulado
+	Creado        time.Time   `gorm:"not null" json:"creado"`
+	Vence         time.Time   `gorm:"not null" json:"vence"`
+	Resuelto      *time.Time  `json:"resuelto,omitempty"`
+	Inscripcion   Inscripcion `gorm:"foreignKey:InscripcionID" json:"-"`
+}
+
+func (PagoLocal) TableName() string { return "pagos_locales" }
+
 func (Usuario) TableName() string     { return "usuarios" }
 func (Sede) TableName() string        { return "sedes" }
 func (Evento) TableName() string      { return "eventos" }

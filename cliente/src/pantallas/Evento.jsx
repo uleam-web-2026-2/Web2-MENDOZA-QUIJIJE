@@ -13,12 +13,19 @@ import { Momentos, MensajeError } from '../componentes/Momentos'
 import { EtiquetaEstado, IconoDeporte, Volver } from '../componentes/Piezas'
 import { Acciones } from '../componentes/Acciones'
 import { EstadoPago, usePago } from '../componentes/EstadoPago'
+import { BotonesPagoLocal, EstadoPagoLocal, usePagoLocal } from '../componentes/PagoLocal'
 
 
 function MiInscripcion({ inscripcion, evento, alCambiar }) {
   const conPrecio = evento.precio > 0
   const { pago } = usePago(inscripcion.id, conPrecio)
   const pendiente = pago?.estado === 'pendiente'
+  const { pagoLocal, recargarLocal } = usePagoLocal(inscripcion.id, conPrecio)
+  const localEnCurso = pagoLocal?.estado === 'por_confirmar'
+  const cambiado = () => {
+    recargarLocal()
+    alCambiar?.()
+  }
   return (
     <div className="space-y-4 border-t border-linea pt-5">
       <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -28,7 +35,9 @@ function MiInscripcion({ inscripcion, evento, alCambiar }) {
         <p className="text-sm text-tenue">{conPrecio ? textos.evento.siguientePaso : textos.evento.siguientePasoGratis}</p>
       )}
       <EstadoPago pago={pago} />
-      <Acciones inscripcion={inscripcion} evento={evento} rol="jugador" alCambiar={alCambiar} pagoPendiente={pendiente} />
+      {conPrecio && <EstadoPagoLocal pago={pagoLocal} inscripcionId={inscripcion.id} rol="jugador" alCambiar={cambiado} />}
+      {inscripcion.estado === 'reservada' && conPrecio && !pendiente && pagoLocal !== undefined && !localEnCurso && <BotonesPagoLocal inscripcionId={inscripcion.id} alPagar={cambiado} />}
+      <Acciones inscripcion={inscripcion} evento={evento} rol="jugador" alCambiar={cambiado} pagoPendiente={pendiente} pagoLocalEnCurso={localEnCurso} />
       <Link to={`/inscripciones/${inscripcion.id}`} className="inline-block text-sm enlace">
         Ver mi inscripción
       </Link>

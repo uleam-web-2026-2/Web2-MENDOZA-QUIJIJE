@@ -117,6 +117,19 @@ export const api = {
     }
   },
 
+  // Cambio del cliente · pago con DeUna o en efectivo, que confirma el organizador.
+  pagarLocal: (id, medio) => pedir('POST', `/inscripciones/${id}/pago-local`, { medio }),
+  // El último pago local, o null si la inscripción no tiene ninguno.
+  verPagoLocal: async (id) => {
+    try {
+      return await pedir('GET', `/inscripciones/${id}/pago-local`)
+    } catch (e) {
+      if (e instanceof ErrorApi && e.estado === 404) return null
+      throw e
+    }
+  },
+  confirmarPagoLocal: (id, comprobante) => pedir('POST', `/inscripciones/${id}/pago-local/confirmacion`, comprobante ? { comprobante } : {}),
+
   // Reportes (GraphQL). Una respuesta 200 con errors cuenta como error.
   reporte: async (query, operationName, variables) => {
     const r = await pedir('POST', '/graphql', { query, operationName, variables })

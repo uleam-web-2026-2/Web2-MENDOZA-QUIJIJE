@@ -240,6 +240,16 @@ func (s *Servicio) CambiarEstado(ctx context.Context, id uint, c CambioEstado, a
 			if activas > 0 {
 				return rechazar(Conflicto, "esta inscripción ya tiene un pago con tarjeta pendiente o aprobado")
 			}
+			// Cambio del cliente: ni con un pago en efectivo por confirmar.
+			if pc, ok := tx.(PorConfirmar); ok {
+				locales, err := pc.PagosLocalesActivos(i.ID, ahora)
+				if err != nil {
+					return err
+				}
+				if locales > 0 {
+					return rechazar(Conflicto, "esta inscripción ya tiene un pago por confirmar")
+				}
+			}
 			p := modelo.Pago{InscripcionID: i.ID, Monto: e.Precio, Banco: c.Banco, Referencia: c.Referencia, Creado: ahora}
 			if err := tx.CrearPago(&p); err != nil {
 				return err
@@ -252,6 +262,15 @@ func (s *Servicio) CambiarEstado(ctx context.Context, id uint, c CambioEstado, a
 			}
 			if err := tx.VerificarPago(p.ID); err != nil {
 				return err
+			}
+		}
+		// Criterio 9: al cancelar, el pago por confirmar (en efectivo o con
+		// tarjeta pendiente) se anula en la misma transacción.
+		if c.Estado == "cancelada" {
+			if pc, ok := tx.(PorConfirmar); ok {
+				if err := pc.AnularPorConfirmar(i.ID, ahora); err != nil {
+					return err
+				}
 			}
 		}
 		i.Estado = c.Estado
