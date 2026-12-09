@@ -107,7 +107,7 @@ func catalogoConDueno(cfg *gorm.Config, conPagosDemo bool) error {
 		return err
 	}
 	if conPagosDemo {
-		return datos.SembrarPagosDemo(db)
+		return datos.SembrarDemostracion(db)
 	}
 	return nil
 }
