@@ -6,6 +6,7 @@ import (
 	"eventosports/internal/datos"
 	"net/url"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 
@@ -74,13 +75,19 @@ func migrarConDueno(c configuracion.Config, cfg *gorm.Config) error {
 // MIGRACION_DATABASE_URL (el dueño de las tablas) y agrega las canchas y los
 // eventos del catálogo. Agrega a las tablas lo que les falte, sin tocar
 // usuarios ni permisos.
-func catalogoConDueno(cfg *gorm.Config) error {
+func catalogoConDueno(cfg *gorm.Config, conPagosDemo bool) error {
 	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	cadena := os.Getenv("MIGRACION_DATABASE_URL")
 	if cadena == "" {
 		return errors.New("falta MIGRACION_DATABASE_URL (el usuario dueño de las tablas)")
+	}
+	// Los pagos de ejemplo son solo para la demostración local: nunca en Neon.
+	if conPagosDemo {
+		if u, err := url.Parse(cadena); err != nil || strings.Contains(u.Hostname(), "neon.tech") {
+			return errors.New("-pagos-demo es solo para la base local (Docker), no para Neon")
+		}
 	}
 	db, err := gorm.Open(postgres.Open(cadena), cfg)
 	if err != nil {
@@ -96,5 +103,11 @@ func catalogoConDueno(cfg *gorm.Config) error {
 	if err := datos.Migrar(db); err != nil {
 		return err
 	}
-	return datos.SembrarCatalogo(db)
+	if err := datos.SembrarCatalogo(db); err != nil {
+		return err
+	}
+	if conPagosDemo {
+		return datos.SembrarPagosDemo(db)
+	}
+	return nil
 }
